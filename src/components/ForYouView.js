@@ -3,8 +3,6 @@ import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import Touchable from './Touchable';
-import AccessBadge from './AccessBadge';
-import { Cover } from './WorkRow';
 import { useToast } from './Toast';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { fonts, radius, space } from '../theme/tokens';
@@ -15,97 +13,25 @@ import { statusOf } from '../services/readingStats';
 import { inferTaste } from '../services/personal';
 import { workIdOf } from '../services/libraryAdd';
 import { normalize } from '../services/catalog/text';
-import { genreLabel } from '../services/catalog/genres';
-import { languageLabel } from '../services/catalog/languages';
-import { SOURCE_LABELS } from '../services/catalog/sources';
 import { CATEGORIES, GOALS, buildSignals, seenFromBooks, goalContext, recommend, fillFromFallback } from '../services/recommend/engine';
 import { minimizeProfile } from '../services/recommend/curator';
 
 const MIN_SUGGESTIONS = 5;
 
-const QUICK = [
-  { id: 'interested', label: 'Tenho interesse', icon: 'heart-outline' },
-  { id: 'not_interested', label: 'Sem interesse', icon: 'close-circle-outline' },
-];
-const MORE = [
-  { id: 'add', label: 'Adicionar', icon: 'add-circle-outline' },
-  { id: 'read', label: 'Já li', icon: 'checkmark-circle-outline' },
-  { id: 'dislike_kind', label: 'Não gosto desse tipo' },
-  { id: 'known_author', label: 'Já conheço o autor' },
-];
-
-function Card({ item, category, styles, colors, reason, aiReason, state, onOpen, onAction, owned }) {
+function Card({ item, styles, summary }) {
   const { work } = item;
-  const [more, setMore] = useState(false);
-  const meta = [work.authors.join(', ') || 'Autor não informado', work.languages[0] ? languageLabel(work.languages[0]) : null, work.firstYear].filter(Boolean).join(' • ');
-  const sources = work.sources.map((s) => SOURCE_LABELS[s]).join(' · ');
-  const metric = category.id === 'afinidade' ? `Afinidade ${item.affinity}%` : `Novidade ${item.novelty}%`;
-  const perspective = category.id === 'perspectiva';
+  const author = work.authors.join(', ') || 'Autor não informado';
 
   return (
-    <View style={[styles.card, perspective && styles.cardPerspective]}>
-      <Touchable style={styles.cardTop} onPress={() => onOpen(work)} accessibilityLabel={`Detalhes de ${work.title}`}>
-        <Cover uri={work.cover} styles={styles} color={colors.textMuted} />
-        <View style={styles.cardInfo}>
-          <View style={styles.tagRow}>
-            <View style={[styles.tag, perspective && styles.tagPerspective]}>
-              <Text style={[styles.tagText, perspective && styles.tagTextPerspective]}>{category.tag}</Text>
-            </View>
-            <Text style={styles.metric}>{metric}</Text>
-          </View>
-          <Text style={styles.title} numberOfLines={2}>{work.title}</Text>
-          <Text style={styles.meta} numberOfLines={1}>{meta}</Text>
-          <View style={styles.badges}>
-            <AccessBadge level={work.best.access.level} compact />
-            {work.genres[0] ? <Text style={styles.genre}>{genreLabel(work.genres[0])}</Text> : null}
-          </View>
-          <Text style={styles.meta} numberOfLines={1}>{sources}</Text>
-        </View>
-      </Touchable>
-      {work.description ? <Text style={styles.synopsis} numberOfLines={3}>{work.description}</Text> : null}
-      <Text style={styles.availability}>{item.availability}</Text>
-      <View style={styles.reasonBox}>
-        <Text style={styles.reasonLabel}>{aiReason ? 'Por que sugerimos (IA, só com livros do catálogo)' : 'Por que sugerimos'}</Text>
-        <Text style={styles.reason}>{reason}</Text>
-        {item.perspective ? (
-          <>
-            <Text style={styles.reason}>{item.perspective.title}: {item.perspective.note}</Text>
-            <Text style={styles.evidence}>{item.perspective.evidence}</Text>
-          </>
-        ) : null}
-      </View>
-      <View style={styles.actions}>
-        {QUICK.map((q) => {
-          const on = state === q.id || (q.id === 'add' && owned);
-          return (
-            <Touchable key={q.id} style={[styles.action, on && styles.actionOn]} onPress={() => onAction(work, q.id)} accessibilityLabel={q.label} accessibilityState={{ selected: on }}>
-              <Ionicons name={on ? q.icon.replace('-outline', '') : q.icon} size={15} color={on ? colors.onPrimary : colors.primary} />
-              <Text style={[styles.actionText, on && styles.actionTextOn]}>{q.label}</Text>
-            </Touchable>
-          );
-        })}
-        <Touchable style={styles.action} onPress={() => setMore((m) => !m)} accessibilityLabel="Mais opções">
-          <Ionicons name="ellipsis-horizontal" size={15} color={colors.primary} />
-        </Touchable>
-      </View>
-      {more ? (
-        <View style={styles.actions}>
-          {MORE.map((m) => {
-            const on = state === m.id || (m.id === 'add' && owned);
-            return (
-              <Touchable key={m.id} style={[styles.action, on && styles.actionOn]} onPress={() => onAction(work, m.id)} accessibilityLabel={m.label} accessibilityState={{ selected: on }}>
-                {m.icon ? <Ionicons name={on ? m.icon.replace('-outline', '') : m.icon} size={15} color={on ? colors.onPrimary : colors.primary} /> : null}
-                <Text style={[styles.actionText, on && styles.actionTextOn]}>{m.label}</Text>
-              </Touchable>
-            );
-          })}
-        </View>
-      ) : null}
+    <View style={styles.card}>
+      <Text style={styles.title}>{work.title}</Text>
+      <Text style={styles.meta}>{author}</Text>
+      <Text style={styles.synopsis}>{summary}</Text>
     </View>
   );
 }
 
-export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
+export default function ForYouView() {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const toast = useToast();
@@ -114,7 +40,6 @@ export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
   const [goal, setGoal] = useState(null);
   const [sections, setSections] = useState({});
   const [loading, setLoading] = useState(false);
-  const [feedback, setFeedback] = useState({});
   const run = useRef(0);
 
   const prepare = useCallback(async () => {
@@ -146,7 +71,6 @@ export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
       const prepared = await prepare();
       if (run.current !== id) return;
       setBase(prepared);
-      setFeedback(Object.fromEntries(Object.entries(prepared.personal.recFeedback).map(([k, v]) => [k, v.action])));
       const ctx = goalContext(prepared.ctx, goalId);
       const ids = goalId ? ['afinidade'] : CATEGORIES.map((c) => c.id);
       const results = await Promise.all(ids.map((cid) => recommend({ catalog, category: cid, ctx, limit: 4 })));
@@ -197,33 +121,6 @@ export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
     const next = goal === id ? null : id;
     setGoal(next);
     load(next);
-  };
-
-  const hide = (workId) => {
-    setSections((prev) => Object.fromEntries(Object.entries(prev).map(([cid, sec]) => [cid, { ...sec, items: sec.items.filter((it) => it.work.id !== workId) }])));
-  };
-
-  const onAction = async (work, action) => {
-    try {
-      if (action === 'add') {
-        const ok = await onAddWork(work);
-        if (ok) {
-          await storage.setRecFeedback(work, 'added');
-          setFeedback((f) => ({ ...f, [work.id]: 'added' }));
-        }
-        return;
-      }
-      await storage.setRecFeedback(work, action);
-      setFeedback((f) => ({ ...f, [work.id]: action }));
-      if (['not_interested', 'read', 'dislike_kind', 'known_author'].includes(action)) {
-        hide(work.id);
-        toast.show(action === 'read' ? 'Anotado. Não vamos mais sugerir este livro.' : 'Anotado. Vamos considerar isso nas próximas sugestões.');
-      } else {
-        toast.show('Anotado.');
-      }
-    } catch {
-      toast.show('Não foi possível registrar. Tente de novo.', 'error');
-    }
   };
 
   const noProfile = base && base.ctx.signals.source === 'nenhum';
@@ -292,15 +189,8 @@ export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
               <Card
                 key={item.work.id}
                 item={item}
-                category={cat}
                 styles={styles}
-                colors={colors}
-                reason={sec.reasons.get(item.work.id) || `Combina porque: ${item.reasons.join('; ')}.`}
-                aiReason={sec.reasons.has(item.work.id)}
-                state={feedback[item.work.id]}
-                owned={isOwned(item.work)}
-                onOpen={onOpenWork}
-                onAction={onAction}
+                summary={item.work.description || sec.reasons.get(item.work.id) || `Combina porque: ${item.reasons.join('; ')}.`}
               />
             ))}
           </View>
@@ -336,33 +226,10 @@ const createStyles = (colors) => StyleSheet.create({
   retryText: { fontSize: 13, fontWeight: '700', color: colors.onPrimary },
   section: { gap: space.sm, marginTop: space.md },
   sectionTitle: { fontSize: 18, color: colors.text, fontFamily: fonts.heading },
-  card: { padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, backgroundColor: colors.card, gap: space.sm },
-  cardPerspective: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.warning, backgroundColor: colors.warningLight },
-  cardTop: { flexDirection: 'row', gap: 12 },
-  cover: { width: 56, height: 82, borderRadius: 5, backgroundColor: colors.borderLight },
-  coverEmpty: { alignItems: 'center', justifyContent: 'center' },
-  cardInfo: { flex: 1, gap: 3 },
-  tagRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.primaryLight },
-  tagText: { fontSize: 10, fontWeight: '800', color: colors.primary },
-  tagPerspective: { backgroundColor: colors.warning },
-  tagTextPerspective: { color: colors.onPrimary },
-  metric: { fontSize: 11, color: colors.textSecondary, fontWeight: '700' },
+  card: { padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, backgroundColor: colors.card, gap: 4 },
   title: { fontSize: 15, color: colors.text, fontFamily: fonts.heading, lineHeight: 20 },
   meta: { fontSize: 12, color: colors.textSecondary },
-  badges: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  genre: { fontSize: 11, color: colors.textSecondary },
   synopsis: { fontSize: 12, lineHeight: 17, color: colors.textSecondary },
-  availability: { fontSize: 12, fontWeight: '700', color: colors.text },
-  reasonBox: { gap: 3, padding: space.sm, borderRadius: radius.sm, backgroundColor: colors.surfaceSoft },
-  reasonLabel: { fontSize: 10, fontWeight: '800', color: colors.textSecondary },
-  reason: { fontSize: 12, lineHeight: 17, color: colors.text },
-  evidence: { fontSize: 11, lineHeight: 15, color: colors.warningText, fontStyle: 'italic' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.border },
-  actionOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  actionText: { fontSize: 12, fontWeight: '600', color: colors.primary },
-  actionTextOn: { color: colors.onPrimary },
   refresh: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.primary },
   refreshText: { fontSize: 13, fontWeight: '700', color: colors.primary },
 });
