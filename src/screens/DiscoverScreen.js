@@ -62,7 +62,6 @@ export default function DiscoverScreen({ navigation }) {
   const toSearchInput = (f, nextPage) => ({
     query: query.trim(),
     languages: f.languages,
-    availability: f.availability,
     genre: f.genre,
     author: f.author.trim() || null,
     yearFrom: f.yearFrom ? Number(f.yearFrom) : null,

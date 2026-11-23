@@ -71,7 +71,6 @@ export const emptyPersonal = () => ({
   progress: { step: 0, skipped: [], updatedAt: null },
   recs: {},
   recFeedback: {},
-  chat: [],
   settings: { useRatings: true, useHistory: true, useReviews: true },
 });
 
@@ -107,7 +106,6 @@ export function normalizePersonal(raw) {
     },
     recs: raw.recs && typeof raw.recs === 'object' ? raw.recs : {},
     recFeedback: raw.recFeedback && typeof raw.recFeedback === 'object' ? raw.recFeedback : {},
-    chat: arr(raw.chat).slice(-60),
     settings: { ...base.settings, ...(raw.settings || {}) },
   };
 }

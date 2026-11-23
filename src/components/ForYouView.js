@@ -8,17 +8,16 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { fonts, radius, space } from '../theme/tokens';
 import { catalog } from '../services/catalogClient';
 import { storage } from '../services/storage';
-import { ai } from '../services/ai';
 import { statusOf } from '../services/readingStats';
 import { inferTaste } from '../services/personal';
 import { workIdOf } from '../services/libraryAdd';
 import { normalize } from '../services/catalog/text';
 import { CATEGORIES, GOALS, buildSignals, seenFromBooks, goalContext, recommend, fillFromFallback } from '../services/recommend/engine';
-import { minimizeProfile } from '../services/recommend/curator';
+import { summaryOf } from '../services/catalog/summary';
 
 const MIN_SUGGESTIONS = 5;
 
-function Card({ item, styles, summary }) {
+function Card({ item, styles }) {
   const { work } = item;
   const author = work.authors.join(', ') || 'Autor não informado';
 
@@ -26,7 +25,7 @@ function Card({ item, styles, summary }) {
     <View style={styles.card}>
       <Text style={styles.title}>{work.title}</Text>
       <Text style={styles.meta}>{author}</Text>
-      <Text style={styles.synopsis}>{summary}</Text>
+      <Text style={styles.synopsis} numberOfLines={3}>{summaryOf(work)}</Text>
     </View>
   );
 }
@@ -60,7 +59,7 @@ export default function ForYouView() {
       feedback: personal.recFeedback,
       shown: personal.recs,
     };
-    return { ctx, personal, taste, books, profile: minimizeProfile({ signals, declared: personal.declared, taste }) };
+    return { ctx, personal, taste, books };
   }, []);
 
   const load = useCallback(async (goalId = null) => {
@@ -80,7 +79,7 @@ export default function ForYouView() {
       ids.forEach((cid, i) => {
         const items = results[i].items.filter((it) => !taken.has(it.work.id));
         items.forEach((it) => taken.add(it.work.id));
-        next[cid] = { ...results[i], items, reasons: new Map() };
+        next[cid] = { ...results[i], items };
       });
       const total = ids.reduce((n, cid) => n + next[cid].items.length, 0);
       if (total < MIN_SUGGESTIONS) {
@@ -93,17 +92,6 @@ export default function ForYouView() {
       setLoading(false);
       const shown = ids.flatMap((cid) => next[cid].items.map((it) => it.work.id));
       if (shown.length) storage.recordRecsShown(shown).catch(() => {});
-      if (ai.isAvailable) {
-        ids.forEach((cid) => {
-          if (!next[cid].items.length) return;
-          ai.explainRecommendations({ category: CATEGORIES.find((c) => c.id === cid).title, profile: prepared.profile, items: next[cid].items })
-            .then(({ reasons }) => {
-              if (run.current !== id) return;
-              setSections((prev) => ({ ...prev, [cid]: { ...prev[cid], reasons } }));
-            })
-            .catch(() => {});
-        });
-      }
     } catch {
       if (run.current === id) {
         setSections({});
@@ -186,12 +174,7 @@ export default function ForYouView() {
             <Text style={styles.sectionTitle}>{title}</Text>
             <Text style={styles.muted}>{cat.hint}</Text>
             {sec.items.map((item) => (
-              <Card
-                key={item.work.id}
-                item={item}
-                styles={styles}
-                summary={item.work.description || sec.reasons.get(item.work.id) || `Combina porque: ${item.reasons.join('; ')}.`}
-              />
+              <Card key={item.work.id} item={item} styles={styles} />
             ))}
           </View>
         );

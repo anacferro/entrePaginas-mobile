@@ -7,10 +7,10 @@ import { LANGUAGE_OPTIONS } from '../services/catalog/languages';
 import { GENRES } from '../services/catalog/genres';
 import Touchable from './Touchable';
 
-export const EMPTY_FILTERS = { languages: [], availability: 'any', genre: null, author: '', yearFrom: '', yearTo: '' };
+export const EMPTY_FILTERS = { languages: [], genre: null, author: '', yearFrom: '', yearTo: '' };
 
 export function countFilters(filters) {
-  return [filters.languages.length, filters.availability !== 'any', filters.genre, filters.author.trim(), filters.yearFrom, filters.yearTo].filter(Boolean).length;
+  return [filters.languages.length, filters.genre, filters.author.trim(), filters.yearFrom, filters.yearTo].filter(Boolean).length;
 }
 
 function Chip({ label, active, onPress, styles }) {
@@ -63,7 +63,7 @@ export default function DiscoverFilters({ visible, filters, onApply, onClose }) 
                 />
               ))}
             </View>
-            <Text style={styles.hint}>Escolha os idiomas que você lê. A escolha fica salva e vale para as buscas e sugestões. Só aparecem livros que podem ser lidos dentro do app.</Text>
+            <Text style={styles.hint}>Escolha os idiomas que você lê. A escolha fica salva e vale para as buscas e sugestões.</Text>
 
             <Text style={styles.label}>Gênero</Text>
             <View style={styles.chips}>

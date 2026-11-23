@@ -173,7 +173,6 @@ Guardados no AsyncStorage por usuário e **fora do Firestore**: as regras de seg
   "progress": { "step": 2, "skipped": [], "updatedAt": "ISO" },
   "recs": { "<workId>": { "count": 2, "lastShown": "ISO" } },
   "recFeedback": { "<workId>": { "action": "not_interested", "at": "ISO", "work": { "id": "...", "title": "...", "authors": [], "genres": [] } } },
-  "chat": [{ "role": "user", "text": "..." }],
   "settings": { "useRatings": true, "useHistory": true, "useReviews": true }
 }
 ```

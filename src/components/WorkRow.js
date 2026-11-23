@@ -2,15 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useThemedStyles } from '../theme/ThemeContext';
 import { fonts } from '../theme/tokens';
-import { genreLabel } from '../services/catalog/genres';
-
-function summaryOf(work) {
-  if (work.description) return work.description;
-  const topics = (work.subjects || []).slice(0, 4).join(', ');
-  if (topics) return `Assuntos: ${topics}.`;
-  if (work.genres[0]) return `${genreLabel(work.genres[0])}.`;
-  return 'Sem resumo disponível.';
-}
+import { summaryOf } from '../services/catalog/summary';
 
 export default function WorkRow({ work }) {
   const styles = useThemedStyles(createStyles);

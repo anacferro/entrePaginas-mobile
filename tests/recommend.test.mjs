@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSignals, seenFromBooks, rankForCategory, affinity, buildRequests, recommend, diversify } from '../src/services/recommend/engine.js';
-import { validateReasons, validateChat, minimizeProfile, candidatesForPrompt } from '../src/services/recommend/curator.js';
 import { emptyDeclared } from '../src/services/personal.js';
 
 const work = (id, title, authors, genres, extra = {}) => ({
@@ -110,39 +109,6 @@ test('falha total do catalogo completa com classicos reais e sinaliza a origem',
   assert.equal(out.fromFallback, true);
   assert.equal(new Set(out.items.map((it) => it.work.id)).size, 5);
   assert.ok(out.items.every((it) => it.work.best.access.inApp));
-});
-
-test('curadora descarta obra fora da lista e promessa de gratuidade sem confirmacao', () => {
-  const ctx = ctxFor({ ...emptyDeclared(), genres: ['fantasia'] });
-  const paid = work('w:p:a', 'Pago', ['A P'], ['fantasia'], { level: 'previa' });
-  const open = work('w:o:b', 'Aberto', ['B O'], ['fantasia']);
-  const items = [{ work: paid }, { work: open }];
-  const raw = JSON.stringify({ itens: [{ id: 'w:p:a', motivo: 'Gratuito e ótimo.' }, { id: 'w:o:b', motivo: 'Combina com fantasia.' }, { id: 'w:inventado', motivo: 'x' }] });
-  const { reasons, discarded } = validateReasons(raw, items);
-  assert.equal(reasons.has('w:p:a'), false);
-  assert.equal(reasons.get('w:o:b'), 'Combina com fantasia.');
-  assert.equal(discarded.length, 2);
-  assert.ok(ctx);
-});
-
-test('chat so mostra indicados verificados', () => {
-  const open = work('w:o:b', 'Aberto', ['B O'], ['fantasia']);
-  const raw = JSON.stringify({ resposta: 'Veja estes.', indicados: [{ id: 'w:o:b', motivo: 'bom' }, { id: 'w:fake:x', motivo: 'falso' }], perguntas: ['Qual época?'] });
-  const out = validateChat(raw, [{ work: open }]);
-  assert.equal(out.picks.length, 1);
-  assert.deepEqual(out.discarded, ['w:fake:x']);
-  assert.equal(validateChat('lixo', [{ work: open }]), null);
-});
-
-test('perfil enviado a IA e minimo e nao carrega texto livre de resenhas', () => {
-  const declared = { ...emptyDeclared(), genres: ['fantasia'], notes: 'segredo pessoal', favoriteBooks: ['Livro Secreto'] };
-  const ctx = ctxFor(declared);
-  const profile = minimizeProfile({ signals: ctx.signals, declared, taste: emptyTaste });
-  const text = JSON.stringify(profile);
-  assert.equal(text.includes('segredo pessoal'), false);
-  assert.equal(text.includes('Livro Secreto'), false);
-  const cands = candidatesForPrompt([{ work: work('w:o:b', 'Aberto', ['B O'], ['fantasia']) }]);
-  assert.equal(cands[0].disponibilidade, 'Domínio público');
 });
 
 test('affinity sobe com autor querido e idioma preferido', () => {

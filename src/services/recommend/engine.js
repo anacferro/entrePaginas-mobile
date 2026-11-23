@@ -1,8 +1,9 @@
 import { normalize } from '../catalog/text.js';
-import { isFree, accessInfo } from '../catalog/availability.js';
+import { isFree } from '../catalog/availability.js';
 import { GENRES, genreLabel } from '../catalog/genres.js';
 import { languageLabel } from '../catalog/languages.js';
 import { fallbackWorks } from './fallback.js';
+import { onlyInternetArchive } from '../catalog/unifiedSearch.js';
 
 export const CATEGORIES = [
   { id: 'afinidade', title: 'Livros que combinam com você', hint: 'Escolhidos pelo que você declarou e pelo que leu e avaliou.', tag: 'Afinidade' },
@@ -210,17 +211,9 @@ export function excluded(work, ctx) {
   const fb = feedback[work.id];
   if (fb && EXCLUDE_FEEDBACK.has(fb.action)) return 'feedback';
   if (!work.title || !work.id) return 'incompleto';
-  const sources = work.sources || [];
-  if (sources.length === 1 && sources[0] === 'internetarchive') return 'fonte-sem-curadoria';
+  if (onlyInternetArchive(work)) return 'fonte-sem-curadoria';
   if (!work.authors?.length) return 'sem-autor';
   return null;
-}
-
-function availabilityLine(work) {
-  const best = work.best;
-  const info = accessInfo(best.access.level);
-  const where = best.access.inApp ? 'leitura no app' : 'abre na plataforma de origem';
-  return `${info.label} (${where})`;
 }
 
 export function scoreWork(work, category, ctx) {
@@ -246,7 +239,7 @@ export function scoreWork(work, category, ctx) {
     reasons = n.reasons.length ? n.reasons : a.reasons;
     if (!reasons.length) return null;
   }
-  return { score: Math.round(score), reasons, availability: availabilityLine(work), affinity: a.score, novelty: n.score };
+  return { score: Math.round(score), reasons, affinity: a.score, novelty: n.score };
 }
 
 export function diversify(scored, { limit = 6, perAuthor = 1, perGenre = 3 } = {}) {
@@ -362,7 +355,6 @@ export function fillFromFallback(items, category, ctx, limit) {
       work: w,
       score: 10,
       reasons: ['clássico de domínio público, com leitura gratuita no app'],
-      availability: availabilityLine(w),
       affinity: a.score,
       novelty: n.score,
       perspective: null,

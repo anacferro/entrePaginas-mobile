@@ -708,12 +708,6 @@ export const storage = {
     });
   },
 
-  async saveCuratorChat(messages) {
-    return changePersonal((p) => {
-      p.chat = messages.slice(-60);
-    });
-  },
-
   async clearPersonal(part) {
     return changePersonal((p) => {
       const fresh = personalData.emptyPersonal();
@@ -727,8 +721,6 @@ export const storage = {
       } else if (part === 'recs') {
         p.recs = {};
         p.recFeedback = {};
-      } else if (part === 'chat') {
-        p.chat = [];
       }
     });
   },
@@ -771,7 +763,7 @@ export const storage = {
   'moveChapter', 'deleteChapter', 'updateChapterMarks', 'addBookmark', 'addComment', 'removeComment',
   'removeBookmark', 'moveToChest', 'moveBooksToChest', 'restoreFromChest', 'restoreAllFromChest', 'emptyChest',
   'setReadingPosition', 'setCharacterMap', 'openReading', 'recordReadingStep', 'registerReadingPage', 'setReadingFinished', 'setReadingAbandoned',
-  'updatePersonal', 'recordRecsShown', 'setRecFeedback', 'clearRecFeedback', 'saveCuratorChat', 'rateWork', 'rateDetails', 'unrateWork', 'saveDeclared', 'setPersonalSettings', 'clearPersonal',
+  'updatePersonal', 'recordRecsShown', 'setRecFeedback', 'clearRecFeedback', 'rateWork', 'rateDetails', 'unrateWork', 'saveDeclared', 'setPersonalSettings', 'clearPersonal',
   'addReadingTime', 'setReadingGoal', 'deleteBookPermanently', 'deleteBooksPermanently', 'deleteAllData',
 ].forEach((name) => {
   const original = storage[name];
