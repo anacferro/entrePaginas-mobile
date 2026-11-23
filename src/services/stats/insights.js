@@ -181,23 +181,30 @@ export function distributions({ books, positions, log, personal, scope = 'lidos'
   const language = new Map();
   const decade = new Map();
   const type = new Map();
-  const missing = { genre: 0, author: 0, language: 0, decade: 0 };
+  const country = new Map();
+  const missing = { genre: 0, author: 0, language: 0, decade: 0, type: 0, country: 0 };
+  let aiCount = 0;
   chosen.forEach((book) => {
     const rating = personal?.ratings?.[bookWorkId(book)] || null;
     const g = genresForBook(book, rating)[0];
     if (g) bump(genre, g, genreLabel(g));
     else missing.genre += 1;
-    const names = bookAuthors(book);
+    const ai = book.aiProfile || null;
+    if (ai) aiCount += 1;
+    const names = bookAuthors(book).length ? bookAuthors(book) : ai?.author ? [ai.author] : [];
     if (names.length) names.forEach((name) => bump(author, name, name));
     else missing.author += 1;
-    const l = book.catalog?.language;
+    const l = book.catalog?.language || ai?.language;
     if (l) bump(language, l, languageLabel(l));
     else missing.language += 1;
-    const y = book.catalog?.year;
+    const y = book.catalog?.year || ai?.year;
     if (y) bump(decade, Math.floor(y / 10) * 10, `${Math.floor(y / 10) * 10}s`);
     else missing.decade += 1;
-    const kind = book.isOwn ? 'Obra própria' : SOURCE_TYPE[book.catalog?.source] || 'Adicionado manualmente';
-    bump(type, kind, kind);
+    const kind = ai?.form || (book.isOwn ? 'Obra própria' : SOURCE_TYPE[book.catalog?.source]);
+    if (kind) bump(type, kind, kind);
+    else missing.type += 1;
+    if (ai?.country) bump(country, ai.country, ai.country);
+    else missing.country += 1;
   });
   return {
     scope,
@@ -207,8 +214,9 @@ export function distributions({ books, positions, log, personal, scope = 'lidos'
     language: top(language),
     decade: top(decade, 12).sort((x, y) => Number(x.key) - Number(y.key)),
     type: top(type),
+    country: top(country),
     missing,
-    countryAvailable: false,
+    aiCount,
   };
 }
 

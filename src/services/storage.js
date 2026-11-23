@@ -266,6 +266,7 @@ export const storage = {
     }
     if ('coverImage' in updates) book.coverImage = updates.coverImage || null;
     if ('originalPdf' in updates) book.originalPdf = updates.originalPdf || null;
+    if (updates.aiProfile) book.aiProfile = updates.aiProfile;
     book.updatedAt = new Date().toISOString();
     await saveBooks(list);
     return book;

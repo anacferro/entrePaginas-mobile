@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, StatusBar, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -13,6 +13,10 @@ import { useToast } from '../components/Toast';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { fonts, layout, radius, space } from '../theme/tokens';
 import { storage } from '../services/storage';
+import { ai } from '../services/ai';
+import { exporter } from '../services/exporter';
+import { buildReportPdf } from '../services/stats/reportPdf';
+import { needsProfile, profileInput } from '../services/stats/bookProfile';
 import { withPageCounts } from '../services/bookPages';
 import { formatNumber } from '../services/readingStats';
 import { indicators, booksOverTime, pagesPerMonth, calendar, distributions, narrative, rangeFor } from '../services/stats/insights';
@@ -54,7 +58,11 @@ function Heatmap({ cal, styles, colors }) {
           <View style={styles.heatMonths}>
             {cal.columns.map((_, w) => {
               const mark = cal.monthMarks.find((m) => m.week === w);
-              return <Text key={w} style={styles.heatMonth}>{mark ? mark.label : ''}</Text>;
+              return (
+                <View key={w} style={styles.heatMonthCell}>
+                  {mark ? <Text style={styles.heatMonth} numberOfLines={1}>{mark.label}</Text> : null}
+                </View>
+              );
             })}
           </View>
           <View style={styles.heatGrid} accessible accessibilityRole="image" accessibilityLabel={`Calendário de leitura com ${cal.activeDays} dias com leitura nas últimas 26 semanas`}>
@@ -109,6 +117,8 @@ export default function StatsScreen() {
   const [dimension, setDimension] = useState('genre');
   const [scope, setScope] = useState('lidos');
   const [now, setNow] = useState(() => new Date());
+  const [profiling, setProfiling] = useState(false);
+  const profilingRef = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -131,6 +141,29 @@ export default function StatsScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  useEffect(() => {
+    if (!ai.isAvailable || loading || profilingRef.current) return;
+    const todo = data.books.filter(needsProfile).slice(0, 4);
+    if (!todo.length) return;
+    profilingRef.current = true;
+    setProfiling(true);
+    (async () => {
+      for (const book of todo) {
+        try {
+          const profile = await ai.profileBook(profileInput(book));
+          if (!profile) continue;
+          await storage.updateBook(book.id, { aiProfile: profile });
+          setData((d) => ({ ...d, books: d.books.map((b) => (b.id === book.id ? { ...b, aiProfile: profile } : b)) }));
+        } catch {
+          break;
+        }
+      }
+    })().finally(() => {
+      profilingRef.current = false;
+      setProfiling(false);
+    });
+  }, [data.books, loading]);
+
   const saveGoal = async (target) => {
     try {
       await storage.setReadingGoal(target);
@@ -151,12 +184,31 @@ export default function StatsScreen() {
   const dist = useMemo(() => distributions({ books, positions, log, personal, scope }), [books, positions, log, personal, scope]);
   const report = useMemo(() => narrative({ books, positions, log, personal, now }), [books, positions, log, personal, now]);
 
+  const exportReport = () => {
+    try {
+      const { bytes } = buildReportPdf({
+        ind,
+        pagesSeries,
+        cal,
+        dist: distributions({ books, positions, log, personal, scope: 'lidos' }),
+        report,
+        now,
+      });
+      const day = now.toISOString().slice(0, 10);
+      exporter.shareFile(bytes, `relatorio-de-leitura-${day}.pdf`, 'application/pdf').catch(() => {
+        toast.show('Não foi possível exportar o relatório. Tente de novo.', 'error');
+      });
+    } catch {
+      toast.show('Não foi possível montar o PDF do relatório.', 'error');
+    }
+  };
+
   if (loading) return <LoadingView message="Calculando suas estatísticas..." />;
 
   const empty = books.length === 0;
   const customInvalid = period === 'custom' && (custom.from || custom.to) && !range;
   const booksTotal = booksSeries.reduce((s, d) => s + d.value, 0);
-  const rows = dimension === 'country' ? [] : dist[dimension];
+  const rows = dist[dimension];
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -264,12 +316,12 @@ export default function StatsScreen() {
                   </Touchable>
                 ))}
               </View>
-              {dimension === 'country' ? (
-                <Text style={styles.muted}>O país de origem dos autores não é informado pelas bibliotecas consultadas, então este recorte não está disponível.</Text>
-              ) : rows.length ? (
+              {profiling ? <Text style={styles.muted}>A IA está lendo o início dos seus livros para completar gênero, idioma, década, tipo e país...</Text> : null}
+              {rows.length ? (
                 <>
                   <Rows rows={rows} styles={styles} />
                   {dist.missing[dimension] ? <Text style={styles.muted}>{dist.missing[dimension]} {dist.missing[dimension] === 1 ? 'livro sem' : 'livros sem'} essa informação ficou fora.</Text> : null}
+                  {dist.aiCount ? <Text style={styles.muted}>O que a fonte do livro não informa é estimado pela IA a partir do início do texto e pode errar.</Text> : null}
                 </>
               ) : (
                 <Text style={styles.muted}>{dist.total === 0 ? 'Ainda não há livros nesse recorte.' : 'Os livros desse recorte não trazem essa informação.'}</Text>
@@ -277,7 +329,12 @@ export default function StatsScreen() {
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Seu relatório</Text>
+              <View style={styles.goalHead}>
+                <Text style={styles.cardTitle}>Seu relatório</Text>
+                <Touchable style={styles.goalEdit} onPress={exportReport} accessibilityLabel="Exportar relatório em PDF">
+                  <Text style={styles.goalEditText}>Exportar PDF</Text>
+                </Touchable>
+              </View>
               {report.lines.length ? report.lines.map((l) => <Text key={l} style={styles.report}>{l}</Text>) : <Text style={styles.muted}>Ainda não há leitura suficiente para um relatório.</Text>}
               {report.caveats.map((c) => (
                 <View key={c} style={styles.caveat}>
@@ -322,7 +379,8 @@ const createStyles = (colors) => StyleSheet.create({
   customRow: { flexDirection: 'row', gap: 8 },
   input: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: space.md, fontSize: 13, color: colors.text },
   heatMonths: { flexDirection: 'row', gap: 3, height: 14 },
-  heatMonth: { width: 12, fontSize: 9, color: colors.textMuted, overflow: 'visible' },
+  heatMonthCell: { width: 12, height: 14 },
+  heatMonth: { position: 'absolute', left: 0, width: 36, fontSize: 9, color: colors.textMuted },
   heatGrid: { flexDirection: 'row', gap: 3 },
   heatCol: { gap: 3 },
   heatCell: { width: 12, height: 12, borderRadius: 3 },

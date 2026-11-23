@@ -176,6 +176,7 @@ const CATEGORY_TO_GENRE = Object.fromEntries(GENRES.map((g) => [normalize(g.labe
 export function genresForBook(book, rating) {
   if (rating?.genres?.length) return rating.genres;
   if (book.catalog?.genres?.length) return book.catalog.genres;
+  if (book.aiProfile?.genre) return [book.aiProfile.genre];
   const direct = CATEGORY_TO_GENRE[normalize(book.category)];
   if (direct) return [direct];
   return genresOf([book.category].filter(Boolean), '');

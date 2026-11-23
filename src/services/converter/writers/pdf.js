@@ -52,7 +52,7 @@ function charWidth(code, style) {
   return 500;
 }
 
-function encode(text, counter) {
+export function encode(text, counter) {
   let out = '';
   for (const ch of text) {
     const cp = ch.codePointAt(0);
@@ -71,13 +71,13 @@ function encode(text, counter) {
   return out;
 }
 
-function widthOf(text, style, size) {
+export function widthOf(text, style, size) {
   let w = 0;
   for (let i = 0; i < text.length; i += 1) w += charWidth(text.charCodeAt(i), style);
   return (w * size) / 1000;
 }
 
-function pdfStr(text) {
+export function pdfStr(text) {
   let out = '(';
   for (let i = 0; i < text.length; i += 1) {
     const c = text.charCodeAt(i);
@@ -88,7 +88,7 @@ function pdfStr(text) {
   return `${out})`;
 }
 
-function utf16Hex(text) {
+export function utf16Hex(text) {
   let hex = 'FEFF';
   for (let i = 0; i < text.length; i += 1) hex += text.charCodeAt(i).toString(16).padStart(4, '0').toUpperCase();
   return `<${hex}>`;

@@ -305,3 +305,12 @@ As correções das telas, as novas funcionalidades do leitor, a importação rea
 
 **Ainda precisa de revisão humana:** testar no iPhone o PDF original, a estante com "Baixando o texto..." e um aviso aberto por cima de outro modal; decidir se número de página e cabeçalhos do PDF ficam no texto adaptado e se vale o proxy próprio para o Gutenberg na web.
 
+## 20. Perfil do livro pela IA e relatório em PDF (Claude Code)
+
+**O que foi pedido, em ordem:** corrigir o calendário de leitura (os nomes dos meses quebravam em duas linhas); fazer a IA enxergar o livro para preencher gênero, autor, idioma, década, tipo e país nas estatísticas; exportar o relatório em PDF, bem acabado.
+
+**O que veio e foi aceito:** nome do mês numa caixa fixa sem quebra; uma chamada de IA por livro (`profileBook`) que recebe título, autor e o início do texto (até 2.500 caracteres) e devolve JSON; a resposta é validada contra listas fechadas (gêneros do app, idiomas, formas) e valores inventados são descartados; o resultado é guardado no livro (`aiProfile`) e só preenche o que a fonte não informa; gerador de PDF próprio, sem dependência nova, reaproveitando as fontes e a montagem do conversor.
+
+**O que foi recusado ou adaptado:** o país do autor e o ano de publicação raramente aparecem no trecho, então a IA os estima pelo que conhece da obra; por isso a tela avisa que podem errar e a instrução manda responder `null` na dúvida. O livro inteiro não é enviado, só o início, e no máximo 4 livros por visita para limitar custo e tempo.
+
+**Ainda precisa de revisão humana:** conferir no celular o botão de exportar (compartilhamento do PDF) e comparar alguns perfis da IA com o que se sabe dos livros.

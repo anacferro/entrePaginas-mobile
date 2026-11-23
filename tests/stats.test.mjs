@@ -116,7 +116,8 @@ test('distribuicoes contam so lidos e informam o que falta', () => {
   assert.equal(d.author[0].label, 'Ana Silva');
   assert.equal(d.author[0].count, 2);
   assert.deepEqual(d.decade.map((x) => x.label), ['1890s', '1990s']);
-  assert.equal(d.countryAvailable, false);
+  assert.deepEqual(d.country, []);
+  assert.equal(d.missing.country, 2);
   const all = distributions({ books, positions: {}, log, personal: { ratings: {} }, scope: 'todos' });
   assert.equal(all.total, 4);
   assert.ok(all.type.some((t) => t.label === 'Obra própria'));
@@ -145,4 +146,33 @@ test('nota ligada a caracteristicas so com tres avaliacoes', () => {
   assert.ok(r.lines.some((l) => l.includes('personagens')));
   const few = narrative({ books, positions: {}, log, personal: { ratings: { [bookWorkId(A)]: { stars: 5, aspects: { characters: true } } } }, now: NOW });
   assert.ok(few.caveats.some((c) => c.includes('menos de 3 avaliações')));
+});
+
+test('perfil da IA so aceita valores validos e descarta o resto', async () => {
+  const { validateProfile, needsProfile } = await import('../src/services/stats/bookProfile.js');
+  const ok = validateProfile({ genero: 'romance', idioma: 'pt', ano: 1899, forma: 'Romance', paisAutor: 'Brasil', autor: null });
+  assert.equal(ok.genre, 'romance');
+  assert.equal(ok.country, 'Brasil');
+  const bad = validateProfile({ genero: 'inventado', idioma: 'xx', ano: 'antigo', forma: 'Gibi', paisAutor: '', autor: '' });
+  assert.equal(bad, null);
+  assert.equal(validateProfile('texto'), null);
+  assert.equal(needsProfile({ chapters: [{ content: 'a'.repeat(300) }] }), true);
+  assert.equal(needsProfile({ chapters: [{ content: 'curto' }] }), false);
+  assert.equal(needsProfile({ aiProfile: ok, chapters: [{ content: 'a'.repeat(300) }] }), false);
+});
+
+test('relatorio em PDF gera um arquivo valido com os dados reais', async () => {
+  const { buildReportPdf } = await import('../src/services/stats/reportPdf.js');
+  const ind = indicators({ books, positions: {}, log, personal: { ratings: {} }, now: NOW });
+  const out = buildReportPdf({
+    ind,
+    pagesSeries: pagesPerMonth({ books, log, now: NOW }),
+    cal: calendar({ books, log, now: NOW }),
+    dist: distributions({ books, positions: {}, log, personal: { ratings: {} }, scope: 'lidos' }),
+    report: narrative({ books, positions: {}, log, personal: { ratings: {} }, now: NOW }),
+    now: NOW,
+  });
+  assert.equal(String.fromCharCode(...out.bytes.slice(0, 5)), '%PDF-');
+  assert.ok(out.pages >= 1);
+  assert.ok(out.bytes.length > 2000);
 });

@@ -151,6 +151,7 @@ Guardados no AsyncStorage por usuário e **fora do Firestore**: as regras de seg
 - `@entre_paginas_personal_v1_<uid>`: avaliações, perfil declarado, retornos das recomendações e preferências de privacidade.
 - `@entre_paginas_catalog_history_v1_<uid>`: últimas 60 buscas (termo, filtros e situação de cada fonte, sem dados pessoais).
 - Campo opcional `catalog` em cada livro vindo de **Descobrir**: `workId`, `source`, `sourceId`, `url`, `access` (nível e se lê no app), `language`, `year`, `genres`, `subjects`, `isbns`, `addedFrom`.
+- Campo opcional `aiProfile` em cada livro: perfil estimado pela IA quando a fonte não informa (`genre`, `language`, `year`, `form`, `country`, `author`, `at`). Só preenche lacunas das estatísticas e do gosto inferido.
 - O registro de leitura ganhou `abandonedAt` por livro (status *Abandonado*). Ler de novo páginas novas retoma a leitura.
 
 ```json

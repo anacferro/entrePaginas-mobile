@@ -4,6 +4,7 @@ import { webImages } from './webImages';
 import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import { app } from './firebase';
 import { createAssistant, parseJson } from './readingAssistant';
+import { profilePrompt, validateProfile } from './stats/bookProfile';
 
 const MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.5-flash';
 const TIMEOUT_MS = 40000;
@@ -81,6 +82,11 @@ export const ai = {
 
   ...createAssistant(generate),
 
+
+  async profileBook(input) {
+    const raw = await generate([profilePrompt(input)], { json: true, timeoutMs: 25000 });
+    return validateProfile(parseJson(raw));
+  },
 
   async adviseConversion(system, payload) {
     const raw = await generate([`${system}
