@@ -141,11 +141,9 @@ export function createCatalog({ sources = ALL_SOURCES, fetchImpl, now = () => Da
   async function browse(input = {}) {
     const { subject, query = '', page = 1, offset = 0, only } = input;
     const languages = languageList(input);
-    const params = { query, subject: subject || null, page, offset, limit: 20, freeOnly: true };
+    const params = { query, subject: subject || null, page, offset, limit: 20, freeOnly: false };
     const { records, statuses } = await gather(params, only, languages);
-    const works = rankWorks(groupWorks(records), query).filter((w) =>
-      w.editions.some((e) => isFree(e.best.access.level)) && matchesFilters(w, { languages, readableOnly, strictLanguages })
-    );
+    const works = rankWorks(groupWorks(records), query).filter((w) => matchesFilters(w, { languages, readableOnly, strictLanguages }));
     history?.record({ at: new Date(now()).toISOString(), kind: 'browse', query: subject || query, filters: { languages }, statuses: statuses.map(({ source, ok, count, ms, cached, error }) => ({ source, ok, count, ms, cached, error })) });
     return { works, statuses, failed: statuses.filter((s) => !s.ok), allFailed: statuses.length > 0 && statuses.every((s) => !s.ok) };
   }

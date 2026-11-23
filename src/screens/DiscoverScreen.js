@@ -1,12 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, StatusBar, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Header from '../components/Header';
 import Touchable from '../components/Touchable';
 import WorkRow from '../components/WorkRow';
-import WorkDetail from '../components/WorkDetail';
 import ForYouView from '../components/ForYouView';
 import DiscoverFilters, { EMPTY_FILTERS, countFilters } from '../components/DiscoverFilters';
 import { useToast } from '../components/Toast';
@@ -14,9 +12,7 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { fonts, layout, radius, space } from '../theme/tokens';
 import { catalog } from '../services/catalogClient';
 import { storage } from '../services/storage';
-import { addWorkToLibrary, workIdOf } from '../services/libraryAdd';
 import { DISCOVERY_PRESETS, pickPreset, presetRequest } from '../services/catalog/discovery';
-import { normalize } from '../services/catalog/text';
 
 const MODES = [
   { key: 'paravoce', label: 'Para você' },
@@ -51,24 +47,7 @@ export default function DiscoverScreen({ navigation }) {
   const [allFailed, setAllFailed] = useState(false);
   const [page, setPage] = useState(1);
   const [exploring, setExploring] = useState(null);
-  const [selected, setSelected] = useState(null);
-  const [adding, setAdding] = useState(false);
-  const [owned, setOwned] = useState({ ids: new Set(), titles: new Set() });
   const run = useRef(0);
-
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      Promise.all([storage.getBooks(0).catch(() => []), storage.getChestBooks(0).catch(() => [])]).then(([shelf, chest]) => {
-        if (!active) return;
-        const all = [...shelf, ...chest];
-        setOwned({ ids: new Set(all.map(workIdOf)), titles: new Set(all.map((b) => normalize(b.title))) });
-      });
-      return () => {
-        active = false;
-      };
-    }, [])
-  );
 
   useEffect(() => {
     let active = true;
@@ -79,8 +58,6 @@ export default function DiscoverScreen({ navigation }) {
       active = false;
     };
   }, []);
-
-  const isOwned = (work) => owned.ids.has(work.id) || owned.titles.has(normalize(work.title));
 
   const toSearchInput = (f, nextPage) => ({
     query: query.trim(),
@@ -157,35 +134,6 @@ export default function DiscoverScreen({ navigation }) {
 
   const loadMore = () => (exploring ? explore(exploring.preset, page + 1, exploring.seed) : search(filters, page + 1));
 
-  const addWork = async (work) => {
-    setAdding(true);
-    try {
-      const result = await addWorkToLibrary(work);
-      if (result.status === 'unreadable') {
-        toast.show('Este livro não pode ser lido dentro do app.', 'error');
-        return false;
-      }
-      if (result.status === 'exists') {
-        toast.show('Este livro já está na sua estante.');
-      } else {
-        setOwned((prev) => ({ ids: new Set(prev.ids).add(work.id), titles: new Set(prev.titles).add(normalize(work.title)) }));
-        toast.show(result.text === 'downloading' ? 'Livro adicionado. Baixando o texto completo...' : 'Livro adicionado à estante.');
-        result.download?.then((outcome) => {
-          if (outcome === 'failed') toast.show('O texto completo ainda não pôde ser baixado. O livro continua na estante e o app tenta de novo.', 'info');
-        });
-      }
-      setSelected(null);
-      return true;
-    } catch {
-      toast.show('Não foi possível adicionar o livro.', 'error');
-      return false;
-    } finally {
-      setAdding(false);
-    }
-  };
-
-  const handleAdd = () => (selected ? addWork(selected) : null);
-
   const filterCount = countFilters(filters);
   const notice = failureLine(statuses);
   const showResults = searched || loading;
@@ -197,7 +145,7 @@ export default function DiscoverScreen({ navigation }) {
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.screenTitle}>Descobrir livros</Text>
-        <Text style={styles.lead}>Uma busca só em várias bibliotecas digitais, com os livros gratuitos primeiro.</Text>
+        <Text style={styles.lead}>Uma busca só em várias bibliotecas digitais. Cada resultado mostra título, autor e um resumo; o livro você procura onde preferir.</Text>
 
         <View style={styles.segment} accessibilityRole="tablist">
           {MODES.map((m) => (
@@ -214,7 +162,7 @@ export default function DiscoverScreen({ navigation }) {
         </View>
 
         {mode === 'paravoce' ? (
-          <ForYouView onOpenWork={setSelected} onAddWork={addWork} isOwned={isOwned} />
+          <ForYouView />
         ) : (
           <>
         {mode === 'buscar' ? (
@@ -248,7 +196,7 @@ export default function DiscoverScreen({ navigation }) {
               <Ionicons name="shuffle-outline" size={20} color={colors.onPrimary} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.surpriseTitle}>Surpreenda-me</Text>
-                <Text style={styles.surpriseHint}>Sorteia um tema fora do óbvio e mostra livros gratuitos de verdade.</Text>
+                <Text style={styles.surpriseHint}>Sorteia um tema fora do óbvio e mostra livros dele.</Text>
               </View>
             </Touchable>
             <View style={styles.presets}>
@@ -305,7 +253,7 @@ export default function DiscoverScreen({ navigation }) {
         ) : (
           <View>
             {results.map((work) => (
-              <WorkRow key={work.id} work={work} onPress={setSelected} inLibrary={isOwned(work)} />
+              <WorkRow key={work.id} work={work} />
             ))}
             {results.length > 0 ? (
               <View style={styles.moreRow}>
@@ -331,14 +279,6 @@ export default function DiscoverScreen({ navigation }) {
       </ScrollView>
 
       <DiscoverFilters visible={showFilters} filters={filters} onApply={applyFilters} onClose={() => setShowFilters(false)} />
-      <WorkDetail
-        work={selected}
-        visible={selected !== null}
-        onClose={() => setSelected(null)}
-        onAdd={handleAdd}
-        inLibrary={selected ? isOwned(selected) : false}
-        adding={adding}
-      />
     </SafeAreaView>
   );
 }

@@ -2,7 +2,7 @@ import { createCatalog, languageList } from './catalog/unifiedSearch';
 import { storage } from './storage';
 
 const base = createCatalog({
-  readableOnly: true,
+  readableOnly: false,
   strictLanguages: true,
   history: {
     record: (entry) => {
