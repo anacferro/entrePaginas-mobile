@@ -44,7 +44,7 @@ export default function Header({ subtitle = 'Estante', onProfilePress, onLogoPre
           activeOpacity={0.8}
           onPress={onProfilePress}
         >
-          <Avatar size={31} />
+          <Avatar size={32} />
         </Touchable>
       </View>
     </View>
@@ -103,13 +103,13 @@ const createStyles = (colors) => StyleSheet.create({
     gap: 10,
   },
   iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.card,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.border,
   },
   avatarButton: {
@@ -118,7 +118,6 @@ const createStyles = (colors) => StyleSheet.create({
     borderRadius: 20,
     borderWidth: 2,
     borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: 2,
   },
 });
