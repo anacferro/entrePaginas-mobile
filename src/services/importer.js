@@ -97,13 +97,15 @@ function capChapters(chapters) {
   return out.map((chapter, idx) => ({ ...chapter, id: `chap-${stamp}-${idx + 1}` }));
 }
 
+const HEADING_WORD = /^\s*(?:cap[ií]tulo|parte|livro|se[cç][aã]o|chapter|part|book|section|canto)\s+(?:[IVXLCDM]+|\d+|(?:primeir|segund|terceir|quart|quint|sext|s[eé]tim|oitav|non|d[eé]cim|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth)\w*|[úu]nic[oa]|final)\b[^\n]{0,60}$/i;
+
 function splitByHeadings(text, { frontMatter = false } = {}) {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const sections = [];
   let current = null;
 
   lines.forEach((line) => {
-    const heading = line.match(/^#{1,3}\s+(.+)$/) || line.match(/^\s*((cap[ií]tulo|parte|livro|se[cç][aã]o|chapter|part|book|section|canto)\b.*)$/i);
+    const heading = line.match(/^#{1,3}\s+(.+)$/) || (HEADING_WORD.test(line) && !/\.{3,}|[,;]\s*$/.test(line) ? [line, line.trim()] : null);
     if (heading) {
       current = { title: heading[1].trim(), lines: [] };
       sections.push(current);

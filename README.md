@@ -277,7 +277,9 @@ Todo aviso e toda confirmação passam por `dialog.alert` (`src/services/dialog.
 
 ## 📄 PDF original (idêntico ao arquivo)
 
-Ao importar um PDF, o app guarda uma cópia do arquivo (`src/services/originalFiles.js`: pasta do app no iPhone, IndexedDB na web; fica só no aparelho e não vai para a nuvem). Ao abrir o livro, o leitor mostra **o próprio PDF**, com as mesmas fontes, cores, páginas e figuras (`src/components/OriginalPdf.js`: visualizador nativo do iOS dentro de um WebView; na web, o visualizador do navegador). O botão de documento no topo do leitor alterna para o **texto adaptado**, que é o que permite fonte, tema, grifos, marcadores e a companheira de leitura. No Android o WebView não abre PDF, então lá vale só o texto adaptado. Livros importados antes dessa versão não têm a cópia: reimporte o PDF.
+Ao importar um PDF, o app guarda uma cópia do arquivo (`src/services/originalFiles.js`: pasta do app no iPhone, IndexedDB na web; fica só no aparelho e não vai para a nuvem). Ao abrir o livro, o leitor mostra **o próprio PDF**, com as mesmas fontes, cores, páginas e figuras (`src/components/OriginalPdf.js`: visualizador nativo do iOS dentro de um WebView; na web, um leitor de PDF baseado em pdf.js carregado do cdnjs, por isso precisa de internet).
+
+**Progresso no PDF original:** o app acompanha a rolagem e registra a página sozinho, o que alimenta o progresso e a marcação de livro lido. Na web o leitor informa a página visível; no iPhone a página é estimada pela posição de rolagem do visualizador e pelo total de páginas contado no arquivo. Uma barra "Página N de T" mostra a página e tem setas para ir à anterior e à próxima. O botão de documento no topo do leitor alterna para o **texto adaptado**, que é o que permite fonte, tema, grifos, marcadores e a companheira de leitura. No Android o WebView não abre PDF, então lá vale só o texto adaptado. Livros importados antes dessa versão não têm a cópia: reimporte o PDF.
 
 ## ✍️ Reconstrução do texto importado
 
