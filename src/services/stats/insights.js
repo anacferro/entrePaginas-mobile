@@ -162,6 +162,54 @@ export function calendar({ books, log, now, weeks = 26 }) {
   return { columns, monthMarks, max, activeDays: columns.flat().filter((c) => c.pages > 0).length };
 }
 
+export function yearsOverview({ books, log, now, maxYears = 3 }) {
+  const ids = new Set(books.map((b) => b.id));
+  const days = dayPages(log, ids);
+  const today = startOfDay(now);
+  const current = today.getFullYear();
+  const pagesBy = new Map();
+  const daysBy = new Map();
+  let max = 0;
+  days.forEach((v, key) => {
+    if (v.pages <= 0) return;
+    const y = Number(key.slice(0, 4));
+    pagesBy.set(y, (pagesBy.get(y) || 0) + v.pages);
+    daysBy.set(y, (daysBy.get(y) || 0) + 1);
+    max = Math.max(max, v.pages);
+  });
+  const finishedBy = new Map();
+  books.forEach((b) => {
+    const at = log.books?.[b.id]?.finishedAt;
+    if (!at) return;
+    const y = new Date(at).getFullYear();
+    finishedBy.set(y, (finishedBy.get(y) || 0) + 1);
+  });
+  const years = new Set([current, ...pagesBy.keys(), ...finishedBy.keys()]);
+  const summary = [...years]
+    .sort((a, b) => b - a)
+    .map((year) => ({ year, pages: pagesBy.get(year) || 0, days: daysBy.get(year) || 0, finished: finishedBy.get(year) || 0 }));
+
+  const heat = summary.slice(0, maxYears).map((row) => {
+    const first = startOfWeek(new Date(row.year, 0, 1));
+    const weeks = Math.round((startOfWeek(new Date(row.year, 11, 31)) - first) / (7 * 86400000)) + 1;
+    const columns = [];
+    for (let w = 0; w < weeks; w += 1) {
+      const col = [];
+      for (let r = 0; r < 7; r += 1) {
+        const d = addDays(first, w * 7 + r);
+        const key = dayKey(d);
+        const pages = days.get(key)?.pages || 0;
+        const skip = d.getFullYear() !== row.year || d > today;
+        col.push({ key, pages, skip, level: skip || pages === 0 ? 0 : Math.max(1, Math.min(4, Math.ceil((pages / Math.max(1, max)) * 4))) });
+      }
+      columns.push(col);
+    }
+    const monthMarks = MONTHS.map((label, m) => ({ label, week: Math.round((startOfWeek(new Date(row.year, m, 1)) - first) / (7 * 86400000)) }));
+    return { ...row, columns, monthMarks };
+  });
+  return { summary, heat };
+}
+
 function top(map, limit = 8) {
   return [...map.entries()].map(([key, v]) => ({ key, label: v.label, count: v.count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)).slice(0, limit);
 }

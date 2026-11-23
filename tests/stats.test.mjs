@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { indicators, streaks, booksOverTime, pagesPerMonth, calendar, distributions, narrative, rangeFor, isValidDay, buckets, statusFor } from '../src/services/stats/insights.js';
+import { indicators, streaks, booksOverTime, pagesPerMonth, calendar, distributions, narrative, rangeFor, isValidDay, buckets, statusFor, yearsOverview } from '../src/services/stats/insights.js';
 import { bookWorkId } from '../src/services/catalog/identity.js';
 
 const NOW = new Date(2026, 4, 20, 12);
@@ -167,7 +167,7 @@ test('relatorio em PDF gera um arquivo valido com os dados reais', async () => {
   const out = buildReportPdf({
     ind,
     pagesSeries: pagesPerMonth({ books, log, now: NOW }),
-    cal: calendar({ books, log, now: NOW }),
+    years: yearsOverview({ books, log, now: NOW }),
     dist: distributions({ books, positions: {}, log, personal: { ratings: {} }, scope: 'lidos' }),
     report: narrative({ books, positions: {}, log, personal: { ratings: {} }, now: NOW }),
     now: NOW,
@@ -184,7 +184,7 @@ test('relatorio em PDF funciona sem nenhum dado e com acentos e nomes longos', a
   const out = buildReportPdf({
     ind,
     pagesSeries: pagesPerMonth({ books: empty, log: { books: {}, days: {} }, now: NOW }),
-    cal: calendar({ books: empty, log: { books: {}, days: {} }, now: NOW }),
+    years: yearsOverview({ books: empty, log: { books: {}, days: {} }, now: NOW }),
     dist: distributions({ books: empty, positions: {}, log: { books: {} }, personal: { ratings: {} }, scope: 'lidos' }),
     report: { lines: [], caveats: ['Ainda não há livros na sua biblioteca.'] },
     finished: [{ title: 'Um título muito, muito longo '.repeat(8), author: 'Autor ção', date: '01/01/2026', stars: 5 }],
@@ -192,4 +192,16 @@ test('relatorio em PDF funciona sem nenhum dado e com acentos e nomes longos', a
   });
   assert.equal(String.fromCharCode(...out.bytes.slice(0, 5)), '%PDF-');
   assert.ok(out.pages >= 1);
+});
+
+test('visao por ano agrupa paginas, dias e livros e monta uma grade por ano', () => {
+  const ov = yearsOverview({ books, log, now: NOW });
+  assert.equal(ov.summary[0].year, NOW.getFullYear());
+  const total = ov.summary.reduce((n, r) => n + r.pages, 0);
+  const expected = [...Object.values(log.days)].reduce((n, day) => n + Object.values(day).reduce((m, v) => m + (v.pages || 0), 0), 0);
+  assert.ok(total <= expected && total > 0);
+  const year = ov.heat[0];
+  assert.ok(year.columns.length >= 52 && year.columns.length <= 54);
+  assert.equal(year.monthMarks.length, 12);
+  assert.ok(year.columns.flat().every((c) => !c.skip || c.level === 0));
 });

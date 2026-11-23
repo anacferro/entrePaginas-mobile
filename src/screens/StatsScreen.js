@@ -20,7 +20,7 @@ import { buildReportPdf } from '../services/stats/reportPdf';
 import { needsProfile, profileInput } from '../services/stats/bookProfile';
 import { withPageCounts } from '../services/bookPages';
 import { formatNumber } from '../services/readingStats';
-import { indicators, booksOverTime, pagesPerMonth, calendar, distributions, narrative, rangeFor } from '../services/stats/insights';
+import { indicators, booksOverTime, pagesPerMonth, calendar, distributions, narrative, rangeFor, yearsOverview } from '../services/stats/insights';
 import useResetScroll from '../components/useResetScroll';
 
 const PERIODS = [
@@ -248,7 +248,7 @@ export default function StatsScreen() {
       const { bytes } = buildReportPdf({
         ind,
         pagesSeries,
-        cal,
+        years: yearsOverview({ books, log, now }),
         dist: distributions({ books, positions, log, personal, scope: 'lidos' }),
         report,
         finished: finishedList(books, log, personal),
