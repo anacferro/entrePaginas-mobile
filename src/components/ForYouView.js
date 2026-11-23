@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import Touchable from './Touchable';
@@ -32,12 +32,6 @@ const MORE = [
   { id: 'read', label: 'Já li', icon: 'checkmark-circle-outline' },
   { id: 'dislike_kind', label: 'Não gosto desse tipo' },
   { id: 'known_author', label: 'Já conheço o autor' },
-];
-
-const GUESS = [
-  [/diferente|oposto|outra vis|contr[aá]ri|desafi/i, 'perspectiva'],
-  [/novo|surpreend|inesperad|fora d|nunca li/i, 'horizontes'],
-  [/autor|autora|escritor/i, 'autores'],
 ];
 
 function Card({ item, category, styles, colors, reason, aiReason, state, onOpen, onAction, owned }) {
@@ -121,10 +115,6 @@ export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
   const [sections, setSections] = useState({});
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState({});
-  const [chat, setChat] = useState([]);
-  const [question, setQuestion] = useState('');
-  const [asking, setAsking] = useState(false);
-  const [chatWorks, setChatWorks] = useState({});
   const run = useRef(0);
 
   const prepare = useCallback(async () => {
@@ -157,7 +147,6 @@ export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
       if (run.current !== id) return;
       setBase(prepared);
       setFeedback(Object.fromEntries(Object.entries(prepared.personal.recFeedback).map(([k, v]) => [k, v.action])));
-      setChat(prepared.personal.chat || []);
       const ctx = goalContext(prepared.ctx, goalId);
       const ids = goalId ? ['afinidade'] : CATEGORIES.map((c) => c.id);
       const results = await Promise.all(ids.map((cid) => recommend({ catalog, category: cid, ctx, limit: 4 })));
@@ -234,50 +223,6 @@ export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
       }
     } catch {
       toast.show('Não foi possível registrar. Tente de novo.', 'error');
-    }
-  };
-
-  const ask = async () => {
-    const text = question.trim();
-    if (!text || asking || !base) return;
-    setAsking(true);
-    const history = [...chat, { role: 'user', text }];
-    setChat(history);
-    setQuestion('');
-    try {
-      const category = (GUESS.find(([re]) => re.test(text)) || [null, 'afinidade'])[1];
-      const prepared = await prepare();
-      const fresh = await recommend({ catalog, category, ctx: goalContext(prepared.ctx, goal), limit: 6 });
-      const pool = new Map();
-      [...fresh.items, ...Object.values(sections).flatMap((s) => s.items || [])].forEach((it) => {
-        if (!pool.has(it.work.id)) pool.set(it.work.id, it);
-      });
-      const candidates = [...pool.values()].slice(0, 12);
-      const result = await ai.converseCurator({ question: text, profile: prepared.profile, history: chat, candidates });
-      const reply = {
-        role: 'assistant',
-        text: result.answer,
-        picks: result.picks.map((p) => ({ id: p.item.work.id, title: p.item.work.title, reason: p.reason })),
-        questions: result.questions,
-      };
-      const nextChat = [...history, reply];
-      setChat(nextChat);
-      setChatWorks((prev) => ({ ...prev, ...Object.fromEntries(result.picks.map((p) => [p.item.work.id, p.item.work])) }));
-      storage.saveCuratorChat(nextChat.map(({ role, text: t, picks }) => ({ role, text: t, picks }))).catch(() => {});
-    } catch (e) {
-      setChat([...history, { role: 'assistant', text: e.message || 'Não consegui responder agora.', error: true }]);
-    } finally {
-      setAsking(false);
-    }
-  };
-
-  const clearChat = async () => {
-    setChat([]);
-    setChatWorks({});
-    try {
-      await storage.clearPersonal('chat');
-    } catch {
-      toast.show('Não foi possível apagar a conversa.', 'error');
     }
   };
 
@@ -368,55 +313,6 @@ export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
           <Text style={styles.refreshText}>Outras sugestões</Text>
         </Touchable>
       ) : null}
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Converse com a curadora</Text>
-        {!ai.isAvailable ? (
-          <Text style={styles.muted}>A conversa precisa do serviço de IA, que não está configurado neste ambiente. As sugestões acima funcionam sem ele.</Text>
-        ) : (
-          <>
-            <Text style={styles.muted}>Peça algo como “quero algo diferente do que eu leio”. Ela só indica livros verificados no catálogo e explica o raciocínio.</Text>
-            {chat.map((m, i) => (
-              <View key={i} style={[styles.bubble, m.role === 'user' ? styles.bubbleUser : styles.bubbleBot, m.error && styles.bubbleError]}>
-                <Text style={[styles.bubbleText, m.role === 'user' && styles.bubbleTextUser]}>{m.text}</Text>
-                {(m.picks || []).map((p) => (
-                  <Touchable key={p.id} style={styles.pick} onPress={() => chatWorks[p.id] && onOpenWork(chatWorks[p.id])} disabled={!chatWorks[p.id]} accessibilityLabel={`Abrir ${p.title}`}>
-                    <Text style={styles.pickTitle}>{p.title}</Text>
-                    {p.reason ? <Text style={styles.pickReason}>{p.reason}</Text> : null}
-                  </Touchable>
-                ))}
-                {(m.questions || []).map((q) => (
-                  <Touchable key={q} style={styles.followUp} onPress={() => setQuestion(q)}>
-                    <Text style={styles.followUpText}>{q}</Text>
-                  </Touchable>
-                ))}
-              </View>
-            ))}
-            {asking ? <ActivityIndicator color={colors.primary} /> : null}
-            <View style={styles.askRow}>
-              <TextInput
-                style={styles.askInput}
-                value={question}
-                onChangeText={setQuestion}
-                onSubmitEditing={ask}
-                placeholder="Pergunte à curadora"
-                placeholderTextColor={colors.textMuted}
-                maxLength={300}
-                returnKeyType="send"
-                accessibilityLabel="Pergunta para a curadora"
-              />
-              <Touchable style={[styles.send, (!question.trim() || asking) && styles.disabled]} onPress={ask} disabled={!question.trim() || asking} accessibilityLabel="Enviar pergunta">
-                <Ionicons name="send" size={16} color={colors.onPrimary} />
-              </Touchable>
-            </View>
-            {chat.length ? (
-              <Touchable style={styles.clear} onPress={clearChat}>
-                <Text style={styles.clearText}>Apagar esta conversa</Text>
-              </Touchable>
-            ) : null}
-          </>
-        )}
-      </View>
     </View>
   );
 }
@@ -429,9 +325,9 @@ const createStyles = (colors) => StyleSheet.create({
   profileLinkText: { fontSize: 13, fontWeight: '700', color: colors.primary },
   sectionLabel: { fontSize: 13, fontWeight: '700', color: colors.text },
   goals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  goal: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card },
+  goal: { flexBasis: '48%', flexGrow: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 9, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card },
   goalOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  goalText: { fontSize: 13, color: colors.text },
+  goalText: { fontSize: 13, color: colors.text, textAlign: 'center' },
   goalTextOn: { color: colors.onPrimary, fontWeight: '700' },
   center: { alignItems: 'center', gap: 8, paddingVertical: space.xl },
   emptyTitle: { fontSize: 16, color: colors.text, fontFamily: fonts.heading },
@@ -469,21 +365,4 @@ const createStyles = (colors) => StyleSheet.create({
   actionTextOn: { color: colors.onPrimary },
   refresh: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.primary },
   refreshText: { fontSize: 13, fontWeight: '700', color: colors.primary },
-  bubble: { padding: space.md, borderRadius: radius.md, gap: 6 },
-  bubbleUser: { backgroundColor: colors.primary, alignSelf: 'flex-end', maxWidth: '85%' },
-  bubbleBot: { backgroundColor: colors.surfaceSoft, alignSelf: 'flex-start', maxWidth: '95%' },
-  bubbleError: { backgroundColor: colors.warningLight },
-  bubbleText: { fontSize: 13, lineHeight: 19, color: colors.text },
-  bubbleTextUser: { color: colors.onPrimary },
-  pick: { padding: space.sm, borderRadius: radius.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.borderLight },
-  pickTitle: { fontSize: 13, fontWeight: '700', color: colors.primary },
-  pickReason: { fontSize: 12, color: colors.textSecondary },
-  followUp: { paddingVertical: 6 },
-  followUpText: { fontSize: 12, color: colors.primary, textDecorationLine: 'underline' },
-  askRow: { flexDirection: 'row', gap: 8 },
-  askInput: { flex: 1, minHeight: 46, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: space.md, fontSize: 14, color: colors.text },
-  send: { width: 46, height: 46, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  disabled: { opacity: 0.45 },
-  clear: { alignSelf: 'flex-start', paddingVertical: 6 },
-  clearText: { fontSize: 12, color: colors.danger },
 });

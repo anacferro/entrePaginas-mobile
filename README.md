@@ -218,7 +218,6 @@ Limites assumidos: as preferências não sincronizam entre aparelhos; a anotaç�
 - **Categorias:** *Livros que combinam com você*, *Explore novos horizontes* (nunca repete gêneros que você declarou gostar), *Uma perspectiva diferente* (visual tracejado e aviso de evidência: são pontos de vista, não verdades; baseia-se em uma tabela curada de contrastes), *Autores para conhecer* e recomendações por **objetivo** (aprender, relaxar, pensar, clássico, leitura curta, em português).
 - **Sempre pelo menos 5 sugestões.** Se as bibliotecas estiverem fora do ar ou não devolverem livros suficientes (o Project Gutenberg e a API do Google Books às vezes respondem erro), o motor completa com uma lista curada de clássicos de domínio público (`services/recommend/fallback.js`), respeitando idioma, gêneros evitados, biblioteca e livros já dispensados, sem repetir livro entre as categorias. Esses livros usam o mesmo texto do Project Gutenberg na leitura.
 - **Retorno por livro:** tenho interesse, adicionar, já li, sem interesse, não gosto desse tipo, já conheço o autor, mais assim, algo bem diferente. Ignorar não conta como rejeitar; livros já mostrados perdem prioridade para rodar o catálogo.
-- **Conversa com a curadora:** responde com base no perfil e em candidatos reais, explica o raciocínio e pede mais dados quando falta. Precisa do serviço de IA habilitado.
 
 ### Estatísticas (aba própria)
 
