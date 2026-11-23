@@ -133,8 +133,6 @@ export default function DiscoverScreen({ navigation }) {
       <Header subtitle="Descobrir" onProfilePress={() => navigation.navigate('Perfil')} />
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.screenTitle}>Descobrir livros</Text>
-        <Text style={styles.lead}>Uma busca só em várias bibliotecas digitais. Cada resultado mostra título, autor e um resumo; o livro você procura onde preferir.</Text>
 
         <View style={styles.segment} accessibilityRole="tablist">
           {MODES.map((m) => (
@@ -268,8 +266,6 @@ export default function DiscoverScreen({ navigation }) {
 const createStyles = (colors) => StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, paddingBottom: 120, width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.md },
-  screenTitle: { fontSize: 22, color: colors.text, fontFamily: fonts.heading },
-  lead: { fontSize: 13, color: colors.textSecondary, lineHeight: 18, marginTop: -6 },
   segment: { flexDirection: 'row', backgroundColor: colors.surfaceSoft, borderRadius: radius.pill, padding: 4 },
   segBtn: { flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   segBtnActive: { backgroundColor: colors.primary },
