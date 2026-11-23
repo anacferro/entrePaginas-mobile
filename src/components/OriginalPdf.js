@@ -4,7 +4,7 @@ import { WebView } from 'react-native-webview';
 import { Paths } from 'expo-file-system';
 import { originalFiles } from '../services/originalFiles';
 
-export default function OriginalPdf({ path, background, textColor }) {
+export default function OriginalPdf({ path, background, textColor, onPage, total }) {
   const [state, setState] = useState({ uri: null, failed: false });
 
   useEffect(() => {
@@ -35,6 +35,15 @@ export default function OriginalPdf({ path, background, textColor }) {
     <WebView
       source={{ uri: state.uri }}
       originWhitelist={['*']}
+      scrollEventThrottle={200}
+      onScroll={(event) => {
+        if (!onPage || !total || total < 2) return;
+        const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+        const max = contentSize.height - layoutMeasurement.height;
+        if (max <= 0) return;
+        const ratio = Math.max(0, Math.min(1, contentOffset.y / max));
+        onPage(Math.round(ratio * (total - 1)) + 1, total);
+      }}
       allowFileAccess
       allowingReadAccessToURL={Paths.document.uri}
       style={{ flex: 1, backgroundColor: background }}

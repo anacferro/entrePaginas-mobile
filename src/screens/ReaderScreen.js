@@ -264,10 +264,19 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
   }, [showOriginal, originalPath]);
   const pdfCount = pdfTotal || totalPages;
   const pdfShown = pdfPage || Math.max(1, Math.min(pdfCount, pdfCount <= 1 || totalPages <= 1 ? 1 : Math.round((pageIndex / (totalPages - 1)) * (pdfCount - 1)) + 1));
+  const [pdfJump, setPdfJump] = useState(null);
+  const followPdf = (target, count) => {
+    setPdfPage(target);
+    setCurrentPageIndex(count <= 1 ? 0 : Math.round(((target - 1) / (count - 1)) * (totalPages - 1)));
+  };
+  const handlePdfScroll = (n, count) => {
+    if (count && count !== pdfTotal) setPdfTotal(count);
+    followPdf(n, count || pdfCount);
+  };
   const goPdfPage = (n) => {
     const target = Math.max(1, Math.min(pdfCount, n));
-    setPdfPage(target);
-    setCurrentPageIndex(pdfCount <= 1 ? 0 : Math.round(((target - 1) / (pdfCount - 1)) * (totalPages - 1)));
+    setPdfJump({ page: target, id: Date.now() });
+    followPdf(target, pdfCount);
   };
   const firstPageOf = (chapterId, list = pages) => Math.max(0, list.findIndex(p => p.chapterId === chapterId));
   const pageForIndex = (idx) => firstPageOf(chapters[idx].id) + 1;
@@ -911,7 +920,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
 
       {showOriginal && (
         <View style={styles.readerScroll}>
-          <OriginalPdf path={book.originalPdf} background={readerBg} textColor={readerTextColor} page={pdfShown} />
+          <OriginalPdf path={book.originalPdf} background={readerBg} textColor={readerTextColor} onPage={handlePdfScroll} total={pdfCount} jump={pdfJump} />
           <View style={styles.pdfBar}>
             <Touchable style={styles.pdfBarBtn} onPress={() => goPdfPage(pdfShown - 1)} accessibilityLabel="Página anterior do PDF">
               <Ionicons name="chevron-back" size={20} color={readerTextColor} />
