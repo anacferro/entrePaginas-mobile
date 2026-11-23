@@ -25,12 +25,6 @@ function mergeWorks(current, incoming) {
   return [...current, ...incoming.filter((w) => !seen.has(w.id))];
 }
 
-function failureLine(statuses) {
-  const failed = statuses.filter((s) => !s.ok);
-  if (!failed.length) return null;
-  return `Sem resposta de ${failed.map((s) => `${s.label} (${s.error})`).join(', ')}. As outras fontes continuam valendo.`;
-}
-
 export default function DiscoverScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -40,7 +34,6 @@ export default function DiscoverScreen({ navigation }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const [results, setResults] = useState([]);
-  const [statuses, setStatuses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -84,7 +77,6 @@ export default function DiscoverScreen({ navigation }) {
       const outcome = await catalog.search(toSearchInput(f, nextPage));
       if (run.current !== id) return;
       setResults((prev) => (nextPage === 1 ? outcome.works : mergeWorks(prev, outcome.works)));
-      setStatuses(outcome.statuses);
       setAllFailed(outcome.allFailed);
       setPage(nextPage);
       setSearched(true);
@@ -108,7 +100,6 @@ export default function DiscoverScreen({ navigation }) {
       const outcome = await catalog.browse(presetRequest(preset, nextPage, seed));
       if (run.current !== id) return;
       setResults((prev) => (nextPage === 1 ? outcome.works : mergeWorks(prev, outcome.works)));
-      setStatuses(outcome.statuses);
       setAllFailed(outcome.allFailed);
       setPage(nextPage);
       setSearched(true);
@@ -134,7 +125,6 @@ export default function DiscoverScreen({ navigation }) {
   const loadMore = () => (exploring ? explore(exploring.preset, page + 1, exploring.seed) : search(filters, page + 1));
 
   const filterCount = countFilters(filters);
-  const notice = failureLine(statuses);
   const showResults = searched || loading;
 
   return (
@@ -219,13 +209,6 @@ export default function DiscoverScreen({ navigation }) {
           <View style={styles.exploreHead}>
             <Ionicons name={exploring.preset.icon} size={16} color={colors.primary} />
             <Text style={styles.exploreTitle}>{exploring.preset.label}</Text>
-          </View>
-        ) : null}
-
-        {notice && showResults && !allFailed ? (
-          <View style={styles.notice} accessibilityLiveRegion="polite">
-            <Ionicons name="cloud-offline-outline" size={14} color={colors.warningText} />
-            <Text style={styles.noticeText}>{notice}</Text>
           </View>
         ) : null}
 
@@ -345,8 +328,6 @@ const createStyles = (colors) => StyleSheet.create({
   presetHint: { fontSize: 11, color: colors.textSecondary, lineHeight: 15 },
   exploreHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   exploreTitle: { fontSize: 15, color: colors.text, fontFamily: fonts.heading },
-  notice: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', padding: space.sm, borderRadius: radius.sm, backgroundColor: colors.warningLight },
-  noticeText: { flex: 1, fontSize: 11, color: colors.warningText, lineHeight: 15 },
   center: { alignItems: 'center', gap: 8, paddingVertical: space.xl },
   emptyTitle: { fontSize: 16, color: colors.text, fontFamily: fonts.heading },
   muted: { fontSize: 12, color: colors.textSecondary, textAlign: 'center', lineHeight: 17 },
