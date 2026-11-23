@@ -313,4 +313,6 @@ As correções das telas, as novas funcionalidades do leitor, a importação rea
 
 **O que foi recusado ou adaptado:** o país do autor e o ano de publicação raramente aparecem no trecho, então a IA os estima pelo que conhece da obra; por isso a tela avisa que podem errar e a instrução manda responder `null` na dúvida. O livro inteiro não é enviado, só o início, e no máximo 4 livros por visita para limitar custo e tempo.
 
+**Segunda rodada (PDF e navegação):** o calendário da tela ganhou dias da semana, meses com ano e detalhe ao tocar no dia; o PDF passou a ter até 3 páginas, com o calendário de leitura por ano (até os 3 anos mais recentes, escala de cor comum), tabela de resumo por ano, ano sob os meses do gráfico de páginas e últimas leituras com nota. Também ao tocar numa aba da barra inferior a tela volta ao topo. Os layouts do PDF foram conferidos renderizando PDFs de exemplo com dados fictícios, não no app logado.
+
 **Ainda precisa de revisão humana:** conferir no celular o botão de exportar (compartilhamento do PDF) e comparar alguns perfis da IA com o que se sabe dos livros.
