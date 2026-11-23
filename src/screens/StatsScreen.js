@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, StatusBar, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, StatusBar, RefreshControl, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -49,36 +49,77 @@ function Tile({ label, value, hint, styles }) {
   );
 }
 
+const WEEKDAY_LABELS = ['seg', '', 'qua', '', 'sex', '', 'dom'];
+const CELL = 15;
+const GAP = 3;
+
+function dayText(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function shortDay(key) {
+  const [y, m, d] = key.split('-');
+  return `${d}/${m}/${y}`;
+}
+
 function Heatmap({ cal, styles, colors }) {
   const opacity = [0, 0.3, 0.55, 0.8, 1];
+  const scroller = useRef(null);
+  const [picked, setPicked] = useState(null);
+  const all = cal.columns.flat();
+  const days = all.filter((c) => !c.future);
+  const segments = cal.monthMarks.map((mark, i) => {
+    const next = cal.monthMarks[i + 1]?.week ?? cal.columns.length;
+    return { ...mark, weeks: next - mark.week };
+  });
+  const yearOf = (mark, i) => (i === 0 || mark.label === 'jan' ? ` ${mark.year}` : '');
+  const chosen = picked ? all.find((c) => c.key === picked) : null;
+
   return (
     <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View>
-          <View style={styles.heatMonths}>
-            {cal.columns.map((_, w) => {
-              const mark = cal.monthMarks.find((m) => m.week === w);
-              return (
-                <View key={w} style={styles.heatMonthCell}>
-                  {mark ? <Text style={styles.heatMonth} numberOfLines={1}>{mark.label}</Text> : null}
-                </View>
-              );
-            })}
+      {days.length ? <Text style={styles.heatRange}>De {shortDay(days[0].key)} a {shortDay(days[days.length - 1].key)}</Text> : null}
+      <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}>
+        <View style={styles.heatWrap}>
+          <View style={styles.heatDays}>
+            <View style={styles.heatMonthsSpacer} />
+            {WEEKDAY_LABELS.map((label, r) => <Text key={r} style={styles.heatDay}>{label}</Text>)}
           </View>
-          <View style={styles.heatGrid} accessible accessibilityRole="image" accessibilityLabel={`Calendário de leitura com ${cal.activeDays} dias com leitura nas últimas 26 semanas`}>
-            {cal.columns.map((col, w) => (
-              <View key={w} style={styles.heatCol}>
-                {col.map((cell) => (
-                  <View
-                    key={cell.key}
-                    style={[styles.heatCell, cell.future ? styles.heatFuture : { backgroundColor: cell.level ? colors.primary : colors.borderLight, opacity: cell.level ? opacity[cell.level] : 0.6 }]}
-                  />
-                ))}
-              </View>
-            ))}
+          <View>
+            <View style={styles.heatMonths}>
+              {segments.map((seg, i) => (
+                <View key={seg.week} style={{ width: seg.weeks * (CELL + GAP) - GAP }}>
+                  {seg.weeks >= 3 ? <Text style={styles.heatMonth}>{seg.label}{yearOf(seg, i)}</Text> : null}
+                </View>
+              ))}
+            </View>
+            <View style={styles.heatGrid} accessible accessibilityRole="image" accessibilityLabel={`Calendário de leitura com ${cal.activeDays} dias com leitura nas últimas 26 semanas`}>
+              {cal.columns.map((col, w) => (
+                <View key={w} style={styles.heatCol}>
+                  {col.map((cell) => (cell.future ? (
+                    <View key={cell.key} style={styles.heatCell} />
+                  ) : (
+                    <Pressable
+                      key={cell.key}
+                      onPress={() => setPicked(cell.key)}
+                      onHoverIn={() => setPicked(cell.key)}
+                      accessibilityLabel={`${dayText(cell.key)}: ${cell.pages} ${cell.pages === 1 ? 'página' : 'páginas'}`}
+                      style={[
+                        styles.heatCell,
+                        { backgroundColor: cell.level ? colors.primary : colors.borderLight, opacity: cell.level ? opacity[cell.level] : 0.6 },
+                        picked === cell.key && styles.heatPicked,
+                      ]}
+                    />
+                  )))}
+                </View>
+              ))}
+            </View>
           </View>
         </View>
       </ScrollView>
+      <Text style={styles.heatDetail} accessibilityLiveRegion="polite">
+        {chosen ? `${dayText(chosen.key)}: ${chosen.pages ? `${chosen.pages} ${chosen.pages === 1 ? 'página lida' : 'páginas lidas'}` : 'nenhuma página lida'}` : 'Toque em um dia para ver a data e as páginas lidas.'}
+      </Text>
       <View style={styles.legend}>
         <Text style={styles.legendText}>Menos</Text>
         {[0, 1, 2, 3, 4].map((l) => <View key={l} style={[styles.heatCell, { backgroundColor: l ? colors.primary : colors.borderLight, opacity: l ? opacity[l] : 0.6 }]} />)}
@@ -378,13 +419,18 @@ const createStyles = (colors) => StyleSheet.create({
   chipTextOn: { color: colors.onPrimary, fontWeight: '700' },
   customRow: { flexDirection: 'row', gap: 8 },
   input: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: space.md, fontSize: 13, color: colors.text },
-  heatMonths: { flexDirection: 'row', gap: 3, height: 14 },
-  heatMonthCell: { width: 12, height: 14 },
-  heatMonth: { position: 'absolute', left: 0, width: 36, fontSize: 9, color: colors.textMuted },
-  heatGrid: { flexDirection: 'row', gap: 3 },
-  heatCol: { gap: 3 },
-  heatCell: { width: 12, height: 12, borderRadius: 3 },
-  heatFuture: { backgroundColor: 'transparent' },
+  heatRange: { fontSize: 11, color: colors.textSecondary, marginBottom: 6 },
+  heatWrap: { flexDirection: 'row', gap: 6 },
+  heatDays: { gap: GAP },
+  heatMonthsSpacer: { height: 16 },
+  heatDay: { height: CELL, width: 24, fontSize: 9, lineHeight: CELL, color: colors.textMuted },
+  heatMonths: { flexDirection: 'row', height: 16 },
+  heatMonth: { fontSize: 10, color: colors.textSecondary, fontWeight: '700' },
+  heatGrid: { flexDirection: 'row', gap: GAP },
+  heatCol: { gap: GAP },
+  heatCell: { width: CELL, height: CELL, borderRadius: 3 },
+  heatPicked: { borderWidth: 2, borderColor: colors.text },
+  heatDetail: { fontSize: 12, color: colors.text, marginTop: 8, minHeight: 18 },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: space.sm },
   legendText: { fontSize: 10, color: colors.textMuted, marginHorizontal: 4 },
   rows: { gap: 8 },

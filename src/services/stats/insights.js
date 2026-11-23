@@ -154,7 +154,7 @@ export function calendar({ books, log, now, weeks = 26 }) {
     }
     const m = addDays(first, w * 7).getMonth();
     if (m !== lastMonth) {
-      monthMarks.push({ week: w, label: MONTHS[m] });
+      monthMarks.push({ week: w, label: MONTHS[m], year: addDays(first, w * 7).getFullYear() });
       lastMonth = m;
     }
     columns.push(col);
