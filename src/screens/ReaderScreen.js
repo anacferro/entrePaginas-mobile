@@ -122,6 +122,8 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
   const [bookmarkColor, setBookmarkColor] = useState(PIN_COLORS[0]);
   const [annotating, setAnnotating] = useState(false);
   const [viewMode, setViewMode] = useState(null);
+  const [pdfTotal, setPdfTotal] = useState(0);
+  const [pdfPage, setPdfPage] = useState(null);
   const [selection, setSelection] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showAiMenu, setShowAiMenu] = useState(false);
@@ -255,6 +257,18 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
   const currentChapter = chapters[page.chapterIndex];
   const totalPages = pages.length;
   const currentPageNumber = pageIndex + 1;
+  const originalPath = book?.originalPdf;
+  useEffect(() => {
+    if (!showOriginal || !originalPath) return;
+    originalFiles.pageCount(originalPath).then((n) => setPdfTotal(n > 0 ? n : 0)).catch(() => setPdfTotal(0));
+  }, [showOriginal, originalPath]);
+  const pdfCount = pdfTotal || totalPages;
+  const pdfShown = pdfPage || Math.max(1, Math.min(pdfCount, pdfCount <= 1 || totalPages <= 1 ? 1 : Math.round((pageIndex / (totalPages - 1)) * (pdfCount - 1)) + 1));
+  const goPdfPage = (n) => {
+    const target = Math.max(1, Math.min(pdfCount, n));
+    setPdfPage(target);
+    setCurrentPageIndex(pdfCount <= 1 ? 0 : Math.round(((target - 1) / (pdfCount - 1)) * (totalPages - 1)));
+  };
   const firstPageOf = (chapterId, list = pages) => Math.max(0, list.findIndex(p => p.chapterId === chapterId));
   const pageForIndex = (idx) => firstPageOf(chapters[idx].id) + 1;
 
@@ -897,7 +911,16 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
 
       {showOriginal && (
         <View style={styles.readerScroll}>
-          <OriginalPdf path={book.originalPdf} background={readerBg} textColor={readerTextColor} />
+          <OriginalPdf path={book.originalPdf} background={readerBg} textColor={readerTextColor} page={pdfShown} />
+          <View style={styles.pdfBar}>
+            <Touchable style={styles.pdfBarBtn} onPress={() => goPdfPage(pdfShown - 1)} accessibilityLabel="Página anterior do PDF">
+              <Ionicons name="chevron-back" size={20} color={readerTextColor} />
+            </Touchable>
+            <Text style={[styles.pdfBarText, { color: readerTextColor }]}>Página {pdfShown} de {pdfCount}</Text>
+            <Touchable style={styles.pdfBarBtn} onPress={() => goPdfPage(pdfShown + 1)} accessibilityLabel="Próxima página do PDF">
+              <Ionicons name="chevron-forward" size={20} color={readerTextColor} />
+            </Touchable>
+          </View>
         </View>
       )}
 
@@ -1864,6 +1887,25 @@ const createStyles = (colors) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: colors.onPrimary,
+  },
+  pdfBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 18,
+    paddingVertical: 8,
+  },
+  pdfBarBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pdfBarText: {
+    fontSize: 14,
+    fontWeight: '700',
+    minWidth: 120,
+    textAlign: 'center',
   },
   emptyChapterHint: {
     flex: 1,

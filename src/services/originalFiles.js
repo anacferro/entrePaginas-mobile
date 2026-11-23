@@ -56,6 +56,25 @@ export const originalFiles = {
     return file.exists ? file.uri : null;
   },
 
+  async pageCount(path) {
+    if (!path) return 0;
+    let bytes;
+    if (Platform.OS === 'web') {
+      if (!path.startsWith('idb:')) return 0;
+      const blob = await withStore('readonly', (store) => store.get(path.slice(4)));
+      if (!blob) return 0;
+      bytes = new Uint8Array(await blob.arrayBuffer());
+    } else {
+      const file = new File(Paths.document, path);
+      if (!file.exists) return 0;
+      bytes = await file.bytes();
+    }
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    const counted = (text.match(/\/Type\s*\/Page(?![A-Za-z])/g) || []).length;
+    return counted;
+  },
+
   remove(bookIds) {
     if (Platform.OS === 'web') {
       bookIds.forEach((id) => withStore('readwrite', (store) => store.delete(id)).catch(() => {}));
