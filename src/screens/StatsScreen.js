@@ -21,6 +21,7 @@ import { needsProfile, profileInput } from '../services/stats/bookProfile';
 import { withPageCounts } from '../services/bookPages';
 import { formatNumber } from '../services/readingStats';
 import { indicators, booksOverTime, pagesPerMonth, calendar, distributions, narrative, rangeFor } from '../services/stats/insights';
+import useResetScroll from '../components/useResetScroll';
 
 const PERIODS = [
   { key: 'week', label: 'Semanas' },
@@ -162,6 +163,8 @@ function Rows({ rows, styles }) {
 export default function StatsScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const scrollRef = useRef(null);
+  useResetScroll(scrollRef);
   const toast = useToast();
   const [goalOpen, setGoalOpen] = useState(false);
   const [data, setData] = useState(EMPTY);
@@ -271,7 +274,7 @@ export default function StatsScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surfaceSoft} />
       <Header subtitle="Estatísticas" />
-      <ScrollView
+      <ScrollView ref={scrollRef}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} colors={[colors.primary]} tintColor={colors.primary} />}
       >

@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -26,10 +26,13 @@ import { fonts } from '../theme/tokens';
 import StarRating from '../components/StarRating';
 import RatingSheet from '../components/RatingSheet';
 import { bookWorkId } from '../services/catalog/identity';
+import useResetScroll from '../components/useResetScroll';
 
 export default function ChestScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const scrollRef = useRef(null);
+  useResetScroll(scrollRef);
   const { coverWidth, cellWidth } = useShelfLayout();
   const toast = useToast();
   const [chestBooks, setChestBooks] = useState([]);
@@ -150,7 +153,7 @@ export default function ChestScreen({ navigation }) {
         onProfilePress={() => navigation.navigate('Perfil')}
       />
 
-      <ScrollView
+      <ScrollView ref={scrollRef}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"

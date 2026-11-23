@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -17,10 +17,13 @@ import Touchable from '../components/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { fonts, layout, radius, space, shadow } from '../theme/tokens';
+import useResetScroll from '../components/useResetScroll';
 
 export default function ProfileScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const scrollRef = useRef(null);
+  useResetScroll(scrollRef);
   const [user, setUser] = useState(null);
   const [libraryStats, setLibraryStats] = useState({ active: 0, chest: 0, chapters: 0, bookmarks: 0, marks: 0, sizeKb: 0 });
   const [refreshing, setRefreshing] = useState(false);
@@ -70,7 +73,7 @@ export default function ProfileScreen({ navigation }) {
       <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surfaceSoft} />
       <Header subtitle="Perfil" />
 
-      <ScrollView
+      <ScrollView ref={scrollRef}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         refreshControl={

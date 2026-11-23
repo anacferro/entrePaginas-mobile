@@ -13,6 +13,7 @@ import { fonts, layout, radius, space } from '../theme/tokens';
 import { catalog } from '../services/catalogClient';
 import { storage } from '../services/storage';
 import { DISCOVERY_PRESETS, pickPreset, presetRequest } from '../services/catalog/discovery';
+import useResetScroll from '../components/useResetScroll';
 
 const MODES = [
   { key: 'paravoce', label: 'Para você' },
@@ -28,6 +29,8 @@ function mergeWorks(current, incoming) {
 export default function DiscoverScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const scrollRef = useRef(null);
+  useResetScroll(scrollRef);
   const toast = useToast();
   const [mode, setMode] = useState('paravoce');
   const [query, setQuery] = useState('');
@@ -132,7 +135,7 @@ export default function DiscoverScreen({ navigation }) {
       <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surfaceSoft} />
       <Header subtitle="Descobrir" onProfilePress={() => navigation.navigate('Perfil')} />
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 
         <View style={styles.segment} accessibilityRole="tablist">
           {MODES.map((m) => (

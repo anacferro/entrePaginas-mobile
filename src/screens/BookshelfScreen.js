@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -31,6 +31,7 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import Touchable from '../components/Touchable';
 import { fonts } from '../theme/tokens';
 import { SHELF_MAX_WIDTH } from '../components/BookCover';
+import useResetScroll from '../components/useResetScroll';
 
 const ON_WEB = Platform.OS === 'web';
 const PENDING_TEXT = ON_WEB ? { label: 'Texto só no celular', value: 0 } : { label: 'Baixando o texto...', value: 0.05 };
@@ -38,6 +39,8 @@ const PENDING_TEXT = ON_WEB ? { label: 'Texto só no celular', value: 0 } : { la
 export default function BookshelfScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const scrollRef = useRef(null);
+  useResetScroll(scrollRef);
   const toast = useToast();
   const [books, setBooks] = useState([]);
   const [reading, setReading] = useState({ positions: {}, log: { books: {} } });
@@ -260,7 +263,7 @@ export default function BookshelfScreen({ navigation }) {
         onProfilePress={() => navigation.navigate('Perfil')}
       />
 
-      <ScrollView
+      <ScrollView ref={scrollRef}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"

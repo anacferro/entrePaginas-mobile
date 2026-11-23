@@ -27,6 +27,7 @@ import { COVER_COLORS, TITLE_COLORS, PAPER_COLORS, CATEGORIES, DEFAULT_COVER_COL
 import Touchable from '../components/Touchable';
 import { useToast } from '../components/Toast';
 import { fonts, radius } from '../theme/tokens';
+import useResetScroll from '../components/useResetScroll';
 
 const IMPORT_FORMATS = [
   { format: 'pdf', icon: 'document-text', name: 'PDF', description: 'Livro diagramado' },
@@ -39,6 +40,8 @@ export default function CreateBookScreen({ navigation, route }) {
   const toast = useToast();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const scrollRef = useRef(null);
+  useResetScroll(scrollRef);
   const initialTab = route?.params?.initialTab || 'create';
   const [activeTab, setActiveTab] = useState(initialTab === 'import' ? 'import' : 'create');
 
@@ -238,7 +241,7 @@ export default function CreateBookScreen({ navigation, route }) {
       />
 
       <KeyboardAvoidingView style={styles.scrollView} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+        <ScrollView ref={scrollRef}
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
