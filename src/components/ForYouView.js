@@ -18,8 +18,10 @@ import { normalize } from '../services/catalog/text';
 import { genreLabel } from '../services/catalog/genres';
 import { languageLabel } from '../services/catalog/languages';
 import { SOURCE_LABELS } from '../services/catalog/sources';
-import { CATEGORIES, GOALS, buildSignals, seenFromBooks, goalContext, recommend } from '../services/recommend/engine';
+import { CATEGORIES, GOALS, buildSignals, seenFromBooks, goalContext, recommend, fillFromFallback } from '../services/recommend/engine';
 import { minimizeProfile } from '../services/recommend/curator';
+
+const MIN_SUGGESTIONS = 5;
 
 const QUICK = [
   { id: 'interested', label: 'Tenho interesse', icon: 'heart-outline' },
@@ -161,7 +163,19 @@ export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
       const results = await Promise.all(ids.map((cid) => recommend({ catalog, category: cid, ctx, limit: 4 })));
       if (run.current !== id) return;
       const next = {};
-      ids.forEach((cid, i) => { next[cid] = { ...results[i], reasons: new Map() }; });
+      const taken = new Set();
+      ids.forEach((cid, i) => {
+        const items = results[i].items.filter((it) => !taken.has(it.work.id));
+        items.forEach((it) => taken.add(it.work.id));
+        next[cid] = { ...results[i], items, reasons: new Map() };
+      });
+      const total = ids.reduce((n, cid) => n + next[cid].items.length, 0);
+      if (total < MIN_SUGGESTIONS) {
+        const first = ids[0];
+        const extraCtx = { ...ctx, ownedIds: new Set([...ctx.ownedIds, ...taken]) };
+        const grown = fillFromFallback(next[first].items, 'afinidade', extraCtx, next[first].items.length + MIN_SUGGESTIONS - total);
+        next[first] = { ...next[first], items: grown, allFailed: false };
+      }
       setSections(next);
       setLoading(false);
       const shown = ids.flatMap((cid) => next[cid].items.map((it) => it.work.id));
@@ -300,6 +314,10 @@ export default function ForYouView({ onOpenWork, onAddWork, isOwned }) {
           <ActivityIndicator color={colors.primary} />
           <Text style={styles.muted}>Consultando as bibliotecas e montando suas sugestões...</Text>
         </View>
+      ) : null}
+
+      {!loading && Object.values(sections).some((s) => s.fromFallback) ? (
+        <Text style={styles.muted}>As bibliotecas não responderam por completo. Parte da lista vem de clássicos de domínio público.</Text>
       ) : null}
 
       {allFailed ? (

@@ -2,6 +2,7 @@ import { normalize } from '../catalog/text.js';
 import { isFree, accessInfo } from '../catalog/availability.js';
 import { GENRES, genreLabel } from '../catalog/genres.js';
 import { languageLabel } from '../catalog/languages.js';
+import { fallbackWorks } from './fallback.js';
 
 export const CATEGORIES = [
   { id: 'afinidade', title: 'Livros que combinam com você', hint: 'Escolhidos pelo que você declarou e pelo que leu e avaliou.', tag: 'Afinidade' },
@@ -330,5 +331,42 @@ export async function recommend({ catalog, category, ctx, rng = Math.random, lim
     ...item,
     perspective: category === 'perspectiva' ? perspectiveFor(origin.get(item.work.id)) : null,
   }));
-  return { items, failed, allFailed, requests };
+  const filled = category === 'perspectiva' ? items : fillFromFallback(items, category, ctx, limit);
+  return { items: filled, failed, allFailed: allFailed && !filled.length, requests, fromFallback: filled.length > items.length };
+}
+
+export function fillFromFallback(items, category, ctx, limit) {
+  if (items.length >= limit) return items;
+  const taken = new Set(items.map((it) => it.work.id));
+  const langs = ctx.signals.languages || [];
+  const all = fallbackWorks().filter((w) => !taken.has(w.id));
+  const inLang = langs.length ? all.filter((w) => w.languages.some((l) => langs.includes(l))) : all;
+  const pool = inLang.length ? inLang : all;
+  const ranked = rankForCategory(pool, category, ctx, { limit: limit - items.length, perAuthor: 1 }).map((item) => ({ ...item, perspective: null }));
+  const out = [...items, ...ranked];
+  if (out.length >= limit) return out;
+  const used = new Set(out.map((it) => it.work.id));
+  const rest = pool
+    .filter((w) => !used.has(w.id) && !excluded(w, ctx))
+    .filter((w) => !(w.genres || []).some((g) => ctx.signals.avoidGenres.includes(g)))
+    .filter((w) => !affinity(w, ctx.signals).blocked);
+  const authors = new Set(out.flatMap((it) => it.work.authors.map(normalize)));
+  for (const w of rest) {
+    if (out.length >= limit) break;
+    const key = normalize(w.authors[0] || '');
+    if (authors.has(key)) continue;
+    authors.add(key);
+    const a = affinity(w, ctx.signals);
+    const n = novelty(w, ctx.seen, ctx.signals);
+    out.push({
+      work: w,
+      score: 10,
+      reasons: ['clássico de domínio público, com leitura gratuita no app'],
+      availability: availabilityLine(w),
+      affinity: a.score,
+      novelty: n.score,
+      perspective: null,
+    });
+  }
+  return out;
 }

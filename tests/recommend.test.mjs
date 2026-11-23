@@ -102,12 +102,14 @@ test('perspectiva usa tabela de contraste e rotula a evidencia', async () => {
   assert.ok(out.items.length === 0 || out.items[0].perspective.evidence.includes('Evidência'));
 });
 
-test('falha total do catalogo e reportada sem inventar livros', async () => {
+test('falha total do catalogo completa com classicos reais e sinaliza a origem', async () => {
   const catalog = { search: async () => { throw new Error('rede'); } };
   const ctx = ctxFor({ ...emptyDeclared(), genres: ['fantasia'] });
-  const out = await recommend({ catalog, category: 'afinidade', ctx });
-  assert.equal(out.items.length, 0);
-  assert.equal(out.allFailed, true);
+  const out = await recommend({ catalog, category: 'afinidade', ctx, limit: 5 });
+  assert.equal(out.items.length, 5);
+  assert.equal(out.fromFallback, true);
+  assert.equal(new Set(out.items.map((it) => it.work.id)).size, 5);
+  assert.ok(out.items.every((it) => it.work.best.access.inApp));
 });
 
 test('curadora descarta obra fora da lista e promessa de gratuidade sem confirmacao', () => {
