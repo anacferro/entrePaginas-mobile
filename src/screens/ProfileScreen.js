@@ -84,7 +84,9 @@ export default function ProfileScreen({ navigation }) {
       >
         <View style={styles.userCard}>
           <View style={styles.avatarWrapper}>
-            <Avatar size={60} style={styles.avatarImg} />
+            <View style={styles.avatarRing}>
+              <Avatar size={60} />
+            </View>
             <View style={styles.avatarBadge}>
               <Ionicons name="book" size={12} color={colors.onPrimary} />
             </View>
@@ -167,12 +169,13 @@ const createStyles = (colors) => StyleSheet.create({
     position: 'relative',
     marginRight: 14,
   },
-  avatarImg: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+  avatarRing: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     borderWidth: 2,
-    borderColor: colors.secondary,
+    borderColor: colors.primary,
+    padding: 2,
   },
   avatarBadge: {
     position: 'absolute',

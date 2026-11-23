@@ -40,5 +40,6 @@ const createStyles = (colors) => StyleSheet.create({
     textAlign: 'center',
     textAlignVertical: 'center',
     includeFontPadding: false,
+    userSelect: 'none',
   },
 });
