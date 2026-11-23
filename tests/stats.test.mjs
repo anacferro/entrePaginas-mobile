@@ -176,3 +176,20 @@ test('relatorio em PDF gera um arquivo valido com os dados reais', async () => {
   assert.ok(out.pages >= 1);
   assert.ok(out.bytes.length > 2000);
 });
+
+test('relatorio em PDF funciona sem nenhum dado e com acentos e nomes longos', async () => {
+  const { buildReportPdf } = await import('../src/services/stats/reportPdf.js');
+  const empty = [];
+  const ind = indicators({ books: empty, positions: {}, log: { books: {}, days: {}, goal: null }, personal: { ratings: {} }, now: NOW });
+  const out = buildReportPdf({
+    ind,
+    pagesSeries: pagesPerMonth({ books: empty, log: { books: {}, days: {} }, now: NOW }),
+    cal: calendar({ books: empty, log: { books: {}, days: {} }, now: NOW }),
+    dist: distributions({ books: empty, positions: {}, log: { books: {} }, personal: { ratings: {} }, scope: 'lidos' }),
+    report: { lines: [], caveats: ['Ainda não há livros na sua biblioteca.'] },
+    finished: [{ title: 'Um título muito, muito longo '.repeat(8), author: 'Autor ção', date: '01/01/2026', stars: 5 }],
+    now: NOW,
+  });
+  assert.equal(String.fromCharCode(...out.bytes.slice(0, 5)), '%PDF-');
+  assert.ok(out.pages >= 1);
+});

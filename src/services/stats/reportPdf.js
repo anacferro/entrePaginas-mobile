@@ -36,7 +36,7 @@ function formatDate(date) {
   return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
 }
 
-export function buildReportPdf({ ind, pagesSeries, cal, dist, report, now = new Date() }) {
+export function buildReportPdf({ ind, pagesSeries, cal, dist, report, finished = [], now = new Date() }) {
   const counter = { n: 0, sample: [] };
   const enc = (text) => encode(String(text ?? ''), counter);
   const pages = [];
@@ -64,6 +64,17 @@ export function buildReportPdf({ ind, pagesSeries, cal, dist, report, now = new 
       `${num(x0 + r)} ${num(y1)} l ${num(x0 + r - k)} ${num(y1)} ${num(x0)} ${num(y1 - r + k)} ${num(x0)} ${num(y1 - r)} c ` +
       `${num(x0)} ${num(y0 + r)} l ${num(x0)} ${num(y0 + r - k)} ${num(x0 + r - k)} ${num(y0)} ${num(x0 + r)} ${num(y0)} c h`;
     emit(`${rgb(fill)} rg ${stroke ? `${rgb(stroke)} RG 0.8 w ` : ''}${path} ${stroke ? 'B' : 'f'}\n`);
+  };
+
+  const star = (cx, cy, r, fill) => {
+    const pts = [];
+    for (let i = 0; i < 10; i += 1) {
+      const rad = i % 2 === 0 ? r : r * 0.42;
+      const ang = (Math.PI / 5) * i - Math.PI / 2;
+      pts.push(`${num(cx + rad * Math.cos(ang))} ${num(H - (cy + rad * Math.sin(ang)))}`);
+    }
+    emit(`${rgb(fill)} rg ${pts.map((pt, i) => `${pt} ${i === 0 ? 'm' : 'l'}`).join(' ')} h f
+`);
   };
 
   const measure = (text, style, size) => widthOf(text, style, size);
@@ -102,37 +113,37 @@ export function buildReportPdf({ ind, pagesSeries, cal, dist, report, now = new 
   };
 
   const section = (title, need = 0) => {
-    ensure(50 + need);
-    y += 10;
+    ensure(44 + need);
+    y += 6;
     put(enc(title), M, y + 14, { style: 'b', size: 15, color: COLORS.forest });
-    rect(M, y + 20, 28, 2.5, COLORS.sage);
-    y += 34;
+    rect(M, y + 19, 28, 2.5, COLORS.sage);
+    y += 30;
   };
 
   newPage();
-  rect(0, 0, W, 132, COLORS.forest);
-  rect(0, 132, W, 3, COLORS.sage);
-  put(enc('ENTRE PÁGINAS'), M, 50, { style: 'b', size: 10, color: COLORS.sage, spacing: 2.2 });
-  put(enc('Relatório de leitura'), M, 92, { style: 'b', size: 32, color: COLORS.white });
-  put(enc(`Gerado em ${formatDate(now)}`), M, 114, { style: 'i', size: 11, color: COLORS.sand });
-  y = 160;
+  rect(0, 0, W, 100, COLORS.forest);
+  rect(0, 100, W, 3, COLORS.sage);
+  put(enc('ENTRE PÁGINAS'), M, 36, { style: 'b', size: 10, color: COLORS.sage, spacing: 2.2 });
+  put(enc('Relatório de leitura'), M, 68, { style: 'b', size: 29, color: COLORS.white });
+  put(enc(`Gerado em ${formatDate(now)}`), M, 88, { style: 'i', size: 11, color: COLORS.sand });
+  y = 118;
 
   section('Seu resumo');
   const summary = report.lines.length ? report.lines : ['Ainda não há leitura suficiente para um resumo.'];
   const summaryLines = summary.map((line) => wrapText(line, 'r', 11.5, AVAIL - 44));
-  const boxHeight = summaryLines.reduce((s, l) => s + l.length * 16 + 8, 0) + 20;
+  const boxHeight = summaryLines.reduce((s, l) => s + l.length * 15 + 6, 0) + 18;
   ensure(boxHeight + 6);
   rrect(M, y, AVAIL, boxHeight, 8, COLORS.sandSoft, COLORS.line);
   rect(M, y + 10, 3.5, boxHeight - 20, COLORS.sage);
-  let ty = y + 26;
+  let ty = y + 24;
   summaryLines.forEach((lines) => {
     lines.forEach((line, i) => {
       put(line, M + 22, ty, { size: 11.5, color: COLORS.text });
-      ty += 16;
-      if (i === lines.length - 1) ty += 8;
+      ty += 15;
+      if (i === lines.length - 1) ty += 6;
     });
   });
-  y += boxHeight + 8;
+  y += boxHeight + 6;
 
   section('Números do seu acervo', 130);
   const tiles = [
@@ -148,30 +159,73 @@ export function buildReportPdf({ ind, pagesSeries, cal, dist, report, now = new 
     ['Dias de leitura', String(ind.streak.readingDays)],
   ];
   const cols = 5;
-  const gap = 8;
+  const gap = 6;
   const tw = (AVAIL - gap * (cols - 1)) / cols;
-  const th = 56;
+  const th = 50;
   ensure(th * 2 + gap + 6);
   tiles.forEach(([label, value], i) => {
     const x = M + (i % cols) * (tw + gap);
     const top = y + Math.floor(i / cols) * (th + gap);
     rrect(x, top, tw, th, 7, COLORS.sandSoft, COLORS.line);
-    put(fit(value, 'b', 19, tw - 8), x + tw / 2, top + 26, { style: 'b', size: 19, color: COLORS.forest, align: 'center' });
-    put(fit(label, 'r', 8.5, tw - 8), x + tw / 2, top + 43, { size: 8.5, color: COLORS.muted, align: 'center' });
+    put(fit(value, 'b', 18, tw - 8), x + tw / 2, top + 23, { style: 'b', size: 18, color: COLORS.forest, align: 'center' });
+    put(fit(label, 'r', 8.5, tw - 8), x + tw / 2, top + 38, { size: 8.5, color: COLORS.muted, align: 'center' });
   });
-  y += th * 2 + gap + 10;
+  y += th * 2 + gap + 8;
 
   if (ind.goal) {
     ensure(50);
     put(enc(`Meta de ${ind.goal.year}: ${ind.goal.done} de ${ind.goal.target} livros (${ind.goal.percent}%)`), M, y + 10, { style: 'b', size: 11, color: COLORS.text });
     rrect(M, y + 18, AVAIL, 10, 5, COLORS.sand);
     if (ind.goal.percent > 0) rrect(M, y + 18, Math.max(10, (AVAIL * ind.goal.percent) / 100), 10, 5, COLORS.forest);
-    y += 44;
+    y += 40;
   }
 
-  section('Páginas por mês', 100);
-  const chartH = 96;
-  ensure(chartH + 40);
+  section('Calendário de leitura', 120);
+  const days = cal.columns.flat().filter((c) => !c.future);
+  if (days.length) {
+    const ymd = (k) => k.split('-').reverse().join('/');
+    put(enc(`De ${ymd(days[0].key)} a ${ymd(days[days.length - 1].key)}`), M, y + 2, { style: 'i', size: 9.5, color: COLORS.muted });
+    y += 12;
+  }
+  const weeks = cal.columns.length;
+  const labelW = 26;
+  const gridW = AVAIL - labelW;
+  const cell = 12;
+  const cgap = (gridW - cell * weeks) / (weeks - 1);
+  const rgap = 3;
+  const opacity = [0, 0.3, 0.55, 0.8, 1];
+  const segs = cal.monthMarks.map((m, i) => ({ ...m, weeks: (cal.monthMarks[i + 1]?.week ?? weeks) - m.week }));
+  segs.forEach((m, i) => {
+    if (m.weeks < 3) return;
+    const label = i === 0 || m.label === 'jan' ? `${m.label} ${m.year}` : m.label;
+    put(enc(label), M + labelW + m.week * (cell + cgap), y + 8, { style: 'b', size: 8.5, color: COLORS.muted });
+  });
+  const gridTop = y + 14;
+  ['seg', '', 'qua', '', 'sex', '', 'dom'].forEach((label, r) => {
+    if (label) put(enc(label), M, gridTop + r * (cell + rgap) + 10, { size: 8, color: COLORS.muted });
+  });
+  cal.columns.forEach((col, w) => {
+    col.forEach((c, r) => {
+      if (c.future) return;
+      const color = c.level ? mix(COLORS.sand, COLORS.forest, opacity[c.level]) : mix(COLORS.sand, COLORS.white, 0.35);
+      rrect(M + labelW + w * (cell + cgap), gridTop + r * (cell + rgap), cell, cell, 2.5, color);
+    });
+  });
+  y = gridTop + 7 * (cell + rgap) + 6;
+  put(enc(plural(cal.activeDays, 'dia com leitura', 'dias com leitura') + ' nas últimas 26 semanas'), M, y + 8, { style: 'i', size: 9.5, color: COLORS.muted });
+  const legendRight = W - M;
+  put(enc('Mais'), legendRight, y + 8, { size: 8.5, color: COLORS.muted, align: 'right' });
+  const lw = widthOf(enc('Mais'), 'r', 8.5);
+  [4, 3, 2, 1, 0].forEach((l, i) => {
+    const color = l ? mix(COLORS.sand, COLORS.forest, opacity[l]) : mix(COLORS.sand, COLORS.white, 0.35);
+    rrect(legendRight - lw - 6 - (i + 1) * 12, y - 1, 9, 9, 2, color);
+  });
+  put(enc('Menos'), legendRight - lw - 6 - 5 * 12 - 4, y + 8, { size: 8.5, color: COLORS.muted, align: 'right' });
+  y += 16;
+
+  section('Páginas por mês', 86);
+  const chartH = 62;
+  ensure(chartH + 30);
   const maxPages = Math.max(1, ...pagesSeries.map((d) => d.value));
   const slot = AVAIL / pagesSeries.length;
   const barW = Math.min(24, slot - 8);
@@ -185,54 +239,58 @@ export function buildReportPdf({ ind, pagesSeries, cal, dist, report, now = new 
     if (d.value > 0) put(enc(String(d.value)), cx, base - bh - 4, { size: 8, color: COLORS.muted, align: 'center' });
     put(enc(d.label), cx, base + 12, { size: 8.5, color: COLORS.muted, align: 'center' });
   });
-  y = base + 24;
+  y = base + 18;
 
-  section('Calendário de leitura', 110);
-  const weeks = cal.columns.length;
-  const cell = Math.min(11, (AVAIL - 2 * (weeks - 1)) / weeks);
-  const cgap = (AVAIL - cell * weeks) / (weeks - 1);
-  ensure(cell * 7 + cgap * 6 + 52);
-  const opacity = [0, 0.3, 0.55, 0.8, 1];
-  cal.monthMarks.forEach((m) => put(enc(m.label), M + m.week * (cell + cgap), y + 8, { size: 8, color: COLORS.muted }));
-  const gridTop = y + 14;
-  cal.columns.forEach((col, w) => {
-    col.forEach((c, r) => {
-      if (c.future) return;
-      const color = c.level ? mix(COLORS.sand, COLORS.forest, opacity[c.level]) : mix(COLORS.sand, COLORS.white, 0.35);
-      rrect(M + w * (cell + cgap), gridTop + r * (cell + cgap), cell, cell, 2, color);
+  if (finished.length) {
+    const rowH2 = 28;
+    const shown = finished.slice(0, 6);
+    section('Últimas leituras concluídas', 30);
+    shown.forEach((b, i) => {
+      ensure(rowH2 + 4);
+      if (i > 0) rect(M, y, AVAIL, 0.6, COLORS.line);
+      put(fit(b.title, 'b', 11, AVAIL - 150), M, y + 13, { style: 'b', size: 11, color: COLORS.text });
+      put(fit(b.author || 'Autor não informado', 'i', 9.5, AVAIL - 150), M, y + 24, { style: 'i', size: 9.5, color: COLORS.muted });
+      put(enc(b.date), W - M, y + 13, { size: 9.5, color: COLORS.muted, align: 'right' });
+      if (b.stars) {
+        for (let k = 0; k < 5; k += 1) star(W - M - 8 - (4 - k) * 12, y + 20, 5, k < b.stars ? COLORS.forest : COLORS.sand);
+      }
+      y += rowH2;
     });
-  });
-  y = gridTop + 7 * (cell + cgap) + 8;
-  put(enc(plural(cal.activeDays, 'dia com leitura', 'dias com leitura') + ' nas últimas 26 semanas'), M, y + 8, { style: 'i', size: 10, color: COLORS.muted });
-  y += 26;
+    y += 6;
+  }
 
-  section('Como você lê', 120);
+  section('Como você lê', 250);
   const blocks = [
     ['Gênero', dist.genre],
     ['Autor', dist.author],
     ['Idioma', dist.language],
+    ['Década', dist.decade],
+    ['Tipo', dist.type],
+    ['País do autor', dist.country],
   ];
   const colGap = 18;
   const bw = (AVAIL - colGap * 2) / 3;
-  const rowCount = Math.max(1, ...blocks.map(([, rows]) => Math.min(5, rows.length)));
-  const rowH = 30;
-  ensure(rowCount * rowH + 40);
-  blocks.forEach(([title, rows], bi) => {
-    const x = M + bi * (bw + colGap);
-    put(enc(title.toUpperCase()), x, y + 8, { style: 'b', size: 9, color: COLORS.muted, spacing: 1.2 });
-    const shown = rows.slice(0, 5);
-    if (!shown.length) put(enc('Sem dados'), x, y + 30, { style: 'i', size: 10, color: COLORS.muted });
-    const max = Math.max(1, ...shown.map((r) => r.count));
-    shown.forEach((r, i) => {
-      const top = y + 18 + i * rowH;
-      put(fit(r.label, 'r', 10.5, bw - 26), x, top + 11, { size: 10.5, color: COLORS.text });
-      put(enc(String(r.count)), x + bw, top + 11, { style: 'b', size: 10.5, color: COLORS.forest, align: 'right' });
-      rrect(x, top + 16, bw, 6, 3, COLORS.sand);
-      rrect(x, top + 16, Math.max(6, (bw * r.count) / max), 6, 3, COLORS.sage);
+  const rowH = 26;
+  const groupH = 18 + 5 * rowH + 8;
+  for (let line = 0; line < 2; line += 1) {
+    ensure(groupH);
+    blocks.slice(line * 3, line * 3 + 3).forEach(([title, rows], bi) => {
+      const x = M + bi * (bw + colGap);
+      put(enc(title.toUpperCase()), x, y + 8, { style: 'b', size: 9, color: COLORS.muted, spacing: 1.2 });
+      const shown = rows.slice(0, 5);
+      if (!shown.length) put(enc('Sem dados'), x, y + 30, { style: 'i', size: 10, color: COLORS.muted });
+      const max = Math.max(1, ...shown.map((r) => r.count));
+      shown.forEach((r, i) => {
+        const top = y + 18 + i * rowH;
+        put(fit(r.label, 'r', 10.5, bw - 26), x, top + 11, { size: 10.5, color: COLORS.text });
+        put(enc(String(r.count)), x + bw, top + 11, { style: 'b', size: 10.5, color: COLORS.forest, align: 'right' });
+        rrect(x, top + 15, bw, 5, 2.5, COLORS.sand);
+        rrect(x, top + 15, Math.max(5, (bw * r.count) / max), 5, 2.5, COLORS.sage);
+      });
     });
-  });
-  y += 18 + rowCount * rowH + 8;
-  put(enc(`Considera ${plural(dist.total, 'livro lido', 'livros lidos')}.`), M, y + 6, { style: 'i', size: 9.5, color: COLORS.muted });
+    y += groupH;
+  }
+  put(enc(`Considera ${plural(dist.total, 'livro lido', 'livros lidos')}.${dist.aiCount ? ' Informações que a fonte não traz foram estimadas pela IA e podem errar.' : ''}`), M, y + 4, { style: 'i', size: 9.5, color: COLORS.muted });
   y += 20;
 
   if (report.caveats.length) {

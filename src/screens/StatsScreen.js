@@ -15,6 +15,7 @@ import { fonts, layout, radius, space } from '../theme/tokens';
 import { storage } from '../services/storage';
 import { ai } from '../services/ai';
 import { exporter } from '../services/exporter';
+import { bookAuthors, bookWorkId } from '../services/catalog/identity';
 import { buildReportPdf } from '../services/stats/reportPdf';
 import { needsProfile, profileInput } from '../services/stats/bookProfile';
 import { withPageCounts } from '../services/bookPages';
@@ -52,6 +53,20 @@ function Tile({ label, value, hint, styles }) {
 const WEEKDAY_LABELS = ['seg', '', 'qua', '', 'sex', '', 'dom'];
 const CELL = 15;
 const GAP = 3;
+
+function finishedList(books, log, personal) {
+  return books
+    .map((b) => ({ book: b, at: log.books?.[b.id]?.finishedAt }))
+    .filter((x) => x.at)
+    .sort((a, b) => new Date(b.at) - new Date(a.at))
+    .slice(0, 6)
+    .map(({ book, at }) => ({
+      title: book.title,
+      author: bookAuthors(book).join(', '),
+      date: new Date(at).toLocaleDateString('pt-BR'),
+      stars: Math.round(personal?.ratings?.[bookWorkId(book)]?.stars || 0),
+    }));
+}
 
 function dayText(key) {
   const [y, m, d] = key.split('-').map(Number);
@@ -233,6 +248,7 @@ export default function StatsScreen() {
         cal,
         dist: distributions({ books, positions, log, personal, scope: 'lidos' }),
         report,
+        finished: finishedList(books, log, personal),
         now,
       });
       const day = now.toISOString().slice(0, 10);
