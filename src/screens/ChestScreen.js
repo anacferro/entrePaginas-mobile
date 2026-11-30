@@ -292,10 +292,12 @@ export default function ChestScreen({ navigation }) {
                       accessibilityLabel={starsOf(book) ? `Editar nota de ${book.title}` : `Avaliar ${book.title}`}
                     >
                       <Ionicons name="star-outline" size={15} color={colors.primary} />
-                      <Text style={styles.moreMenuText}>
-                        {starsOf(book) ? 'Editar nota' : 'Dar nota'}
-                      </Text>
-                      {starsOf(book) ? <StarRating value={starsOf(book)} size={13} gap={1} /> : null}
+                      <View style={styles.moreMenuLabel}>
+                        <Text style={styles.moreMenuText} numberOfLines={1}>
+                          {starsOf(book) ? 'Editar nota' : 'Dar nota'}
+                        </Text>
+                        {starsOf(book) ? <StarRating value={starsOf(book)} size={13} gap={1} /> : null}
+                      </View>
                     </Touchable>
                     <View style={styles.moreMenuDivider} />
                     <Touchable
@@ -496,11 +498,14 @@ const createStyles = (colors) => StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 10,
   },
+  moreMenuLabel: {
+    flex: 1,
+    gap: 4,
+  },
   moreMenuText: {
     fontSize: 13,
     fontWeight: '600',
     color: colors.primary,
-    flex: 1,
   },
   moreMenuDivider: {
     height: 1,

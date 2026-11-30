@@ -18,7 +18,6 @@ import useResetScroll from '../components/useResetScroll';
 const MODES = [
   { key: 'paravoce', label: 'Para você' },
   { key: 'buscar', label: 'Buscar' },
-  { key: 'explorar', label: 'Explorar' },
 ];
 
 function mergeWorks(current, incoming) {
@@ -116,6 +115,17 @@ export default function DiscoverScreen({ navigation }) {
     }
   };
 
+  const backToThemes = () => {
+    run.current += 1;
+    setQuery('');
+    setExploring(null);
+    setResults([]);
+    setSearched(false);
+    setAllFailed(false);
+    setLoading(false);
+    setLoadingMore(false);
+  };
+
   const surprise = () => explore(pickPreset(Math.random(), exploring ? [exploring.preset.id] : []), 1, Math.random());
 
   const applyFilters = (next) => {
@@ -155,33 +165,39 @@ export default function DiscoverScreen({ navigation }) {
           <ForYouView />
         ) : (
           <>
-        {mode === 'buscar' ? (
-          <View style={styles.searchRow}>
-            <View style={styles.searchBox}>
-              <Ionicons name="search" size={18} color={colors.textMuted} />
-              <TextInput
-                style={styles.searchInput}
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Título, autor ou assunto"
-                placeholderTextColor={colors.textMuted}
-                returnKeyType="search"
-                onSubmitEditing={() => search()}
-                accessibilityLabel="Buscar livros"
-              />
-              {query.length > 0 && (
-                <Touchable onPress={() => setQuery('')} accessibilityLabel="Limpar busca" hitSlop={10}>
-                  <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-                </Touchable>
-              )}
-            </View>
-            <Touchable style={[styles.filterBtn, filterCount > 0 && styles.filterBtnOn]} onPress={() => setShowFilters(true)} accessibilityLabel={`Filtros${filterCount ? `, ${filterCount} ativos` : ''}`}>
-              <Ionicons name="options-outline" size={20} color={filterCount > 0 ? colors.onPrimary : colors.primary} />
-              {filterCount > 0 ? <Text style={styles.filterCount}>{filterCount}</Text> : null}
-            </Touchable>
+        <View style={styles.searchRow}>
+          <View style={styles.searchBox}>
+            <Ionicons name="search" size={18} color={colors.textMuted} />
+            <TextInput
+              style={styles.searchInput}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Título, autor ou assunto"
+              placeholderTextColor={colors.textMuted}
+              returnKeyType="search"
+              onSubmitEditing={() => search()}
+              accessibilityLabel="Buscar livros"
+            />
+            {query.length > 0 && (
+              <Touchable onPress={backToThemes} accessibilityLabel="Limpar busca" hitSlop={10}>
+                <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+              </Touchable>
+            )}
           </View>
+          <Touchable style={[styles.filterBtn, filterCount > 0 && styles.filterBtnOn]} onPress={() => setShowFilters(true)} accessibilityLabel={`Filtros${filterCount ? `, ${filterCount} ativos` : ''}`}>
+            <Ionicons name="options-outline" size={20} color={filterCount > 0 ? colors.onPrimary : colors.primary} />
+            {filterCount > 0 ? <Text style={styles.filterCount}>{filterCount}</Text> : null}
+          </Touchable>
+        </View>
+
+        {showResults || allFailed ? (
+          <Touchable style={styles.back} onPress={backToThemes} accessibilityLabel="Voltar aos temas">
+            <Ionicons name="chevron-back" size={16} color={colors.primary} />
+            <Text style={styles.moreText}>Voltar aos temas</Text>
+          </Touchable>
         ) : (
           <View style={{ gap: space.md }}>
+            <Text style={styles.themesTitle}>Ou explore um tema</Text>
             <Touchable style={styles.surprise} onPress={surprise} accessibilityLabel="Surpreenda-me com uma descoberta">
               <Ionicons name="shuffle-outline" size={20} color={colors.onPrimary} />
               <View style={{ flex: 1 }}>
@@ -250,7 +266,7 @@ export default function DiscoverScreen({ navigation }) {
                 ) : null}
               </View>
             ) : null}
-            {!showResults && mode === 'buscar' ? (
+            {!showResults ? (
               <Text style={styles.hint}>
                 Resultados de Project Gutenberg, Open Library, Internet Archive, Wikisource e Google Books aparecem juntos, sem repetir a mesma obra.
               </Text>
@@ -325,6 +341,8 @@ const createStyles = (colors) => StyleSheet.create({
   presetActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
   presetLabel: { fontSize: 14, fontWeight: '700', color: colors.text },
   presetHint: { fontSize: 11, color: colors.textSecondary, lineHeight: 15 },
+  themesTitle: { fontSize: 15, color: colors.text, fontFamily: fonts.heading },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, alignSelf: 'flex-start' },
   exploreHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   exploreTitle: { fontSize: 15, color: colors.text, fontFamily: fonts.heading },
   center: { alignItems: 'center', gap: 8, paddingVertical: space.xl },
