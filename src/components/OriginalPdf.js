@@ -1,21 +1,35 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, ActivityIndicator, Text } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { Paths } from 'expo-file-system';
-import { originalFiles } from '../services/originalFiles';
+import { File, Paths } from 'expo-file-system';
+import { pdfViewerHtml } from '../services/pdfViewerHtml';
 
-export default function OriginalPdf({ path, background, textColor, onPage, total }) {
-  const [state, setState] = useState({ uri: null, failed: false });
+export default function OriginalPdf({ path, background, textColor, onPage, jump, start }) {
+  const [state, setState] = useState({ html: null, failed: false });
+  const web = useRef(null);
+  const startRef = useRef(start);
+
+  useEffect(() => {
+    startRef.current = start;
+  }, [start]);
 
   useEffect(() => {
     let alive = true;
-    originalFiles.uri(path).then((uri) => {
-      if (alive) setState({ uri, failed: !uri });
-    }).catch(() => alive && setState({ uri: null, failed: true }));
+    async function load() {
+      const file = new File(Paths.document, path);
+      if (!file.exists) throw new Error('missing');
+      const data = await file.base64();
+      if (alive) setState({ html: pdfViewerHtml({ data, ...startRef.current }), failed: false });
+    }
+    load().catch(() => alive && setState({ html: null, failed: true }));
     return () => {
       alive = false;
     };
   }, [path]);
+
+  useEffect(() => {
+    if (jump?.page) web.current?.injectJavaScript(`window.gotoPage&&window.gotoPage(${jump.page});true;`);
+  }, [jump]);
 
   if (state.failed) {
     return (
@@ -24,7 +38,7 @@ export default function OriginalPdf({ path, background, textColor, onPage, total
       </View>
     );
   }
-  if (!state.uri) {
+  if (!state.html) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: background }}>
         <ActivityIndicator />
@@ -33,19 +47,13 @@ export default function OriginalPdf({ path, background, textColor, onPage, total
   }
   return (
     <WebView
-      source={{ uri: state.uri }}
+      ref={web}
+      source={{ html: state.html, baseUrl: 'https://localhost/' }}
       originWhitelist={['*']}
-      scrollEventThrottle={200}
-      onScroll={(event) => {
-        if (!onPage || !total || total < 2) return;
-        const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-        const max = contentSize.height - layoutMeasurement.height;
-        if (max <= 0) return;
-        const ratio = Math.max(0, Math.min(1, contentOffset.y / max));
-        onPage(Math.round(ratio * (total - 1)) + 1, total);
+      onMessage={(event) => {
+        const message = JSON.parse(event.nativeEvent.data);
+        if (message.type === 'pdfpage') onPage?.(message.page, message.total);
       }}
-      allowFileAccess
-      allowingReadAccessToURL={Paths.document.uri}
       style={{ flex: 1, backgroundColor: background }}
     />
   );

@@ -123,7 +123,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
   const [annotating, setAnnotating] = useState(false);
   const [viewMode, setViewMode] = useState(null);
   const [pdfTotal, setPdfTotal] = useState(0);
-  const [pdfPage, setPdfPage] = useState(null);
+  const [pdfSync, setPdfSync] = useState(null);
   const [selection, setSelection] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showAiMenu, setShowAiMenu] = useState(false);
@@ -269,11 +269,16 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
     originalFiles.pageCount(originalPath).then((n) => setPdfTotal(n > 0 ? n : 0)).catch(() => setPdfTotal(0));
   }, [showOriginal, originalPath]);
   const pdfCount = pdfTotal || totalPages;
-  const pdfShown = pdfPage || Math.max(1, Math.min(pdfCount, pdfCount <= 1 || totalPages <= 1 ? 1 : Math.round((pageIndex / (totalPages - 1)) * (pdfCount - 1)) + 1));
+  const pdfRatio = totalPages <= 1 ? 0 : pageIndex / (totalPages - 1);
+  const pdfExact = pdfSync && pdfSync.text === pageIndex ? pdfSync.pdf : null;
+  const pdfPageFor = (count) => pdfExact || Math.max(1, Math.min(count, Math.round(pdfRatio * (count - 1)) + 1));
+  const pdfShown = pdfPageFor(pdfCount);
   const [pdfJump, setPdfJump] = useState(null);
   const followPdf = (target, count) => {
-    setPdfPage(target);
-    setCurrentPageIndex(count <= 1 ? 0 : Math.round(((target - 1) / (count - 1)) * (totalPages - 1)));
+    const stays = count <= 1 || target === pdfPageFor(count);
+    const text = stays ? pageIndex : Math.round(((target - 1) / (count - 1)) * (totalPages - 1));
+    setPdfSync({ pdf: target, text });
+    setCurrentPageIndex(text);
   };
   const handlePdfScroll = (n, count) => {
     if (count && count !== pdfTotal) setPdfTotal(count);
@@ -357,7 +362,11 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
   };
 
   const toggleAnnotating = () => {
-    setAnnotating(!annotating);
+    if (showOriginal) {
+      setViewMode('text');
+      toast.show('Abri o texto deste ponto para você grifar. Para voltar ao PDF, toque no ícone de documento.');
+    }
+    setAnnotating(showOriginal || !annotating);
     setSelection(null);
     setShowSettings(false);
   };
@@ -926,7 +935,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
 
       {showOriginal && (
         <View style={styles.readerScroll}>
-          <OriginalPdf path={book.originalPdf} background={readerBg} textColor={readerTextColor} onPage={handlePdfScroll} total={pdfCount} jump={pdfJump} />
+          <OriginalPdf path={book.originalPdf} background={readerBg} textColor={readerTextColor} onPage={handlePdfScroll} jump={pdfJump} start={{ page: pdfExact, ratio: pdfRatio }} />
           <View style={styles.pdfBar}>
             <Touchable style={styles.pdfBarBtn} onPress={() => goPdfPage(pdfShown - 1)} accessibilityLabel="Página anterior do PDF">
               <Ionicons name="chevron-back" size={20} color={readerTextColor} />
