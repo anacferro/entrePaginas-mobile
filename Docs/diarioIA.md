@@ -334,3 +334,5 @@ As correções das telas, as novas funcionalidades do leitor, a importação rea
 **IA atrasada no PDF:** no PDF original, o mapa de personagens e as perguntas paravam cerca de duas páginas antes, porque a posição no texto era estimada pela proporção de páginas. Passou a ser achada comparando o texto da página exibida com o texto do livro, com teste automático; não conferido no iPhone.
 
 **Busca em Novo Livro desativada:** por decisão da autora, a busca no Google Books para selecionar um livro ao criar foi retirada da tela por funcionar mal (cota do Google esgotada e Project Gutenberg em manutenção no dia). O catálogo de A a Z, que ficava no mesmo cartão, saiu junto. Os arquivos dos componentes continuam no projeto, sem uso, para voltar depois.
+
+**Histórico e exportação:** por decisão da autora, saiu o histórico de alterações dos livros importados, e a exportação passou a oferecer só o formato do próprio livro (o PDF original, ou TXT e JSON para os importados nesses formatos). Consequências: livros escritos no app, EPUB e os importados antes desta mudança, exceto PDF, não têm mais exportação. Não conferido no iPhone.

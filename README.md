@@ -24,7 +24,6 @@ O design foi rigorosamente inspirado nas telas concebidas no protótipo Figma (d
    - **Comentários:** em obras de terceiros (Google Books ou importadas) o texto não pode ser alterado; o botão de comentários registra anotações presas à página, mostradas abaixo do texto.
    - **Marcadores:** marcação da página com título e cor do pin, e também **pino em trecho**: com o marca-texto ligado, selecione um texto, toque no ícone de marcador, dê um nome e escolha a cor. O trecho fica sublinhado em pontilhado na cor do pino e aparece, com a citação, na aba *Marcadores* do sumário (toque para ir até a folha; a lixeira remove).
    - **Marca-texto:** grifos em 5 cores, negrito, itálico e sublinhado sobre trechos selecionados.
-   - **Histórico de alterações:** registro das edições feitas em livros que não são de autoria do usuário (versão anterior e nova), visível no menu `⋮` do livro.
    - **Buscas e downloads:** a busca da Estante e do Baú ignora acentos e maiúsculas; downloads de texto completo interrompidos (Project Gutenberg) são retomados uma vez por sessão; as gravações locais são serializadas e os IDs são únicos para não perder dados em operações rápidas.
    - **Capítulos longos:** capítulos importados com mais de 150 mil caracteres são divididos em partes, para que nada seja cortado ao sincronizar com a nuvem; posições de leitura de livros apagados também são removidas.
 
@@ -331,7 +330,6 @@ entrePaginas-mobile/
 │   │   ├── BookCard.js        # Card de livro com menu de ações, status e progresso
 │   │   ├── BookEditModal.js   # Edição de título, categoria e cores do livro
 │   │   ├── BookCover.js       # Capa de livro artesanal tátil
-│   │   ├── ChangeHistoryModal.js # Histórico de alterações (antes/depois)
 │   │   ├── ChapterEditor.js   # Editor de capítulos em tela cheia
 │   │   ├── CommentsModal.js   # Comentários em obras de terceiros
 │   │   ├── CustomTabBar.js    # Barra de navegação inferior customizada
@@ -372,14 +370,14 @@ entrePaginas-mobile/
 │   │   ├── cloud.js           # Sincronização dos livros com o Firestore
 │   │   ├── dialog.js          # Alertas e confirmações (nativo e web)
 │   │   ├── epubParser.js      # Extração de texto e fonte embutida de EPUBs
-│   │   ├── exporter.js        # Exportação de livro em TXT e JSON
+│   │   ├── exporter.js        # Exportação do livro no formato de origem
 │   │   ├── firebase.js        # Inicialização do Firebase (variáveis do .env)
 │   │   ├── fontHints.js       # Classifica fontes (serifada, sem serifa, monoespaçada)
 │   │   ├── googleBooks.js     # Consulta à API do Google Books
 │   │   ├── googleImport.js    # Baixa o texto completo de um livro em segundo plano
 │   │   ├── importProgress.js  # Progresso dos livros em download
 │   │   ├── importer.js        # Seleção e importação de arquivos
-│   │   ├── marks.js           # Grifos, marcadores e comparação antes/depois
+│   │   ├── marks.js           # Grifos e marcadores
 │   │   ├── mockData.js        # Dados seminais de livros e usuário
 │   │   ├── bookPages.js       # Contagem de páginas de leitura de cada livro (a mesma do leitor)
 │   │   ├── readerPrefs.js     # Preferências do leitor: padrões, limites e validação

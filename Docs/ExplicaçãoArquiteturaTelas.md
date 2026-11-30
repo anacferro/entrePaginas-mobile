@@ -66,13 +66,10 @@ Foi realizada uma revisão planejada das decisões de arquitetura e dos requisit
   - Ao editar o texto, cada marca é reposicionada procurando o trecho original. Se o trecho deixar de existir, a marca é descartada.
   - A seleção de texto usa `TextInput` somente leitura no Android/iOS e a seleção do navegador na web, então o comportamento é testado separadamente em cada plataforma.
 
-### DA08 (Nova Decisão) — Histórico de Alterações em Livros de Terceiros
+### DA08 — Histórico de Alterações (retirado)
 
-* **Decisão:** Cada livro tem o campo `isOwn`. Livros criados no app são do usuário. Livros importados de arquivo são considerados de terceiros, e toda criação, edição ou exclusão de capítulo neles gera uma entrada em `changeLog` com a versão anterior e a nova.
-* **Alternativas consideradas:**
-  - **Registrar o histórico em todos os livros:** descartado para não poluir os livros autorais, em que o usuário é o próprio autor.
-  - **Guardar versões completas do livro a cada edição:** descartado pelo custo de armazenamento. A tela de histórico mostra apenas o trecho alterado, com contexto.
-* **Consequências assumidas:** grifos e marcadores não entram no histórico, pois são anotações pessoais e não alteram o texto da obra.
+* **Decisão:** por escolha da autora, o histórico de alterações em livros importados foi retirado do app. O campo `isOwn` continua separando livros criados no app dos importados.
+* **Consequências assumidas:** não há como ver a versão anterior de um capítulo editado. Dados antigos de `changeLog` já salvos ficam guardados, sem uso.
 
 ### DA09 (Nova Decisão) — Serviço Único de Alertas para Celular e Web
 
@@ -170,9 +167,9 @@ Foi realizada uma revisão planejada das decisões de arquitetura e dos requisit
 * **RF-CAP-01 / RF-CAP-02 / RF-CAP-03 (Capítulos):** Criação, edição e exclusão de capítulos pelo editor do leitor, além do primeiro capítulo escrito na criação do livro.
 * **RF-LIV-04 (Edição do livro):** pelo menu `⋮` da estante, é possível alterar título, subtítulo, categoria e cores de capa, título e folha, com pré-visualização da capa.
 * **RF-IMP-01 (Importação):** Seleção de arquivo real do aparelho e extração do texto em capítulos para PDF (com texto), EPUB, TXT, Markdown e JSON.
-* **RF-CAP-04 (Ordem dos capítulos):** no sumário do leitor, setas sobem e descem cada capítulo; em livros importados a mudança entra no histórico de alterações.
+* **RF-CAP-04 (Ordem dos capítulos):** no sumário do leitor, setas sobem e descem cada capítulo.
 * **RF-IMP-04 a RF-IMP-06 (Busca e catálogo):** na aba Criar Livro, o cartão "Buscar no Google Books" consulta a API pública (sem chave) e o Project Gutenberg (OPDS, domínio público, com texto completo e formatação em HTML), mescla e ordena por relevância, e lista os resultados; o botão "Ver catálogo de A a Z" navega por letra e idioma de 30 em 30 e preenche título, autor, categoria e número de páginas. Tem estados de carregamento, erro (rede, tempo esgotado, limite de consultas) e lista vazia; o restante do formulário continua funcionando se a consulta falhar.
-* **RF-LIV-08 (Exportação):** o menu `⋮` do livro exporta em TXT ou JSON. No celular abre a folha de compartilhamento (`expo-sharing`); no navegador baixa o arquivo.
+* **RF-LIV-08 (Exportação):** o menu `⋮` exporta o livro somente no formato dele: PDF importado compartilha o arquivo original (iPhone e navegador), TXT importado sai em TXT e JSON importado sai em JSON. Livros escritos no app, EPUB e livros importados antes desta mudança (sem formato guardado) não têm exportação. No celular abre a folha de compartilhamento (`expo-sharing`); no navegador baixa o arquivo.
 * **Câmera (recurso nativo):** no editor de capítulo, o botão "Fotografar" pede permissão de câmera, guarda a foto no aparelho e a mostra acima do texto no leitor. Se a permissão for negada, o app explica e segue funcionando; se estiver bloqueada, oferece abrir os ajustes do aparelho.
 * **RF-LEI-01 / RF-LEI-02 (Leitor & Sumário):** Modo leitor com paginação, ajuste de tamanho de fonte, alternância de tema claro/escuro e modal de sumário para salto direto entre capítulos.
 * **RNF-02 (Persistência):** Todos os dados manipulados persistem localmente entre fechamentos e aberturas do app.
@@ -181,7 +178,6 @@ Foi realizada uma revisão planejada das decisões de arquitetura e dos requisit
 
 * **Marcadores de página:** cada página pode receber um marcador com título e cor do pin, listado na aba *Marcadores* do sumário.
 * **Marca-texto:** grifos em 5 cores, negrito, itálico e sublinhado aplicados a trechos selecionados no leitor.
-* **Histórico de alterações:** em livros importados, toda edição registra a versão anterior e a nova, consultável no menu `⋮` do livro.
 
 ### Requisitos da etapa 3 atendidos
 

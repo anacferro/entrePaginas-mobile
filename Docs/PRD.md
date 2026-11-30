@@ -88,7 +88,7 @@ Entregar um aplicativo mobile funcional em Expo, testado em celular real, que cu
 | RF-LIV-05 | O sistema deve oferecer três categorias padrão e permitir criar e excluir categorias. | I |
 | RF-LIV-06 | O sistema deve listar os livros ativos em grade, com busca em tempo real por título, subtítulo, categoria e etiquetas, ignorando acentos e maiúsculas, e com ordenação. | E |
 | RF-LIV-07 | O sistema deve permitir selecionar vários livros e excluí-los em lote, com confirmação. | D |
-| RF-LIV-08 | O sistema deve permitir exportar um livro em TXT ou JSON, pelo compartilhamento do aparelho ou por download no navegador. | I |
+| RF-LIV-08 | O sistema deve permitir exportar um livro importado somente no formato de origem (PDF, TXT ou JSON), pelo compartilhamento do aparelho ou por download no navegador. | I |
 
 ### 7.3 Baú (BAU)
 
@@ -122,7 +122,7 @@ Entregar um aplicativo mobile funcional em Expo, testado em celular real, que cu
 | RF-LEI-07 | O sistema deve permitir marcar páginas com título e cor do pin. | I |
 | RF-LEI-09 | O sistema deve permitir marcar um trecho selecionado com pino (nome e cor), listar grifos e pinos no sumário e permitir removê-los. | I |
 | RF-LEI-08 | O sistema deve permitir comentários presos à página, em especial nas obras de terceiros. | D |
-| RF-LEI-09 | O sistema deve registrar em um histórico as alterações feitas em livros que não são de autoria do usuário, com a versão anterior e a nova. | D |
+| RF-LEI-09 | Histórico de alterações em livros de terceiros. Retirado do app por decisão da autora. | D |
 
 ### 7.6 Importação e catálogo (IMP)
 
@@ -241,7 +241,7 @@ No Firestore: `users/{uid}/books/{bookId}` e a subcoleção `chapters`.
 
 ## 11. Escopo
 
-**Dentro do escopo:** login com Google, sessão persistente, estante individual, criação e personalização de livros, categorias e etiquetas, capítulos com edição e ordem, leitura paginada com sumário, grifos, marcadores, comentários e histórico, importação (PDF, EPUB, TXT, JSON), câmera com transcrição por IA, busca e catálogo de domínio público, resumo por IA, exportação, baú, biometria, tema, sincronização com o Firestore e tratamento de falhas.
+**Dentro do escopo:** login com Google, sessão persistente, estante individual, criação e personalização de livros, categorias e etiquetas, capítulos com edição e ordem, leitura paginada com sumário, grifos, marcadores, comentários, importação (PDF, EPUB, TXT, JSON), câmera com transcrição por IA, busca e catálogo de domínio público, resumo por IA, exportação, baú, biometria, tema, sincronização com o Firestore e tratamento de falhas.
 
 ## 12. Fora do escopo
 
@@ -298,7 +298,7 @@ As decisões completas, com alternativas e consequências, estão em [Explicaç�
 | 9 | Buscar "A" e "dom casmurro" e baixar uma obra pelo catálogo A-Z | IMP-04 a IMP-08 |
 | 10 | Fotografar uma página, transcrever com IA e negar a permissão da câmera sem travar | CAP-05, IA-02, ERR-03 |
 | 11 | Perguntar à companheira de leitura; com a IA indisponível o app avisa e continua | IA-01, IA-03 |
-| 12 | Exportar um livro em TXT e em JSON | LIV-08 |
+| 12 | Exportar um TXT importado em TXT e um PDF importado em PDF; livro escrito no app não oferece exportação | LIV-08 |
 | 13 | Proteger um livro e abri-lo com a biometria | SEG-01 |
 | 14 | Trocar o tema e apagar todos os dados | CFG-01, NUV-03 |
 | 15 | Ver carregamento, lista vazia e erro nas listagens | ERR-01, ERR-02 |
@@ -310,7 +310,7 @@ As decisões completas, com alternativas e consequências, estão em [Explicaç�
 | AUT | `LoginScreen`, `SettingsScreen` | `services/auth.js`, `context/AuthContext.js`, `navigation/AppNavigator.js` |
 | LIV | `BookshelfScreen`, `CreateBookScreen`, `BookEditModal` | `services/storage.js`, `services/exporter.js`, `services/textSearch.js` |
 | BAU | `ChestScreen` | `services/storage.js` |
-| CAP e LEI | `ReaderScreen`, `ChapterEditor`, `CommentsModal`, `ChangeHistoryModal` | `services/pagination.js`, `services/marks.js` |
+| CAP e LEI | `ReaderScreen`, `ChapterEditor`, `CommentsModal` | `services/pagination.js`, `services/marks.js` |
 | IMP | `CreateBookScreen`, `CatalogModal`, `GoogleBooksSearch` | `services/importer.js`, `publicDomain.js`, `googleBooks.js`, `googleImport.js`, `htmlText.js`, `pdfParser.js`, `epubParser.js` |
 | IA | `ReaderScreen`, `ChapterEditor` | `services/ai.js` |
 | NUV | todas | `services/cloud.js`, `firestore.rules` |

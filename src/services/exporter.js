@@ -1,11 +1,17 @@
 import { Platform, Share } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { originalFiles } from './originalFiles';
 
 const FORMATS = {
   txt: { mime: 'text/plain', uti: 'public.plain-text' },
   json: { mime: 'application/json', uti: 'public.json' },
 };
+
+export function exportFormatOf(book) {
+  if (book?.originalPdf) return 'pdf';
+  return FORMATS[book?.sourceFormat] ? book.sourceFormat : null;
+}
 
 function fileName(book, format) {
   const base = book.title
@@ -70,10 +76,19 @@ async function shareBytes(bytes, name, mime) {
 export const exporter = {
   shareFile: shareBytes,
 
-  async exportBook(book, format) {
-    const info = FORMATS[format];
-    if (!info) throw new Error('Formato de exportação inválido.');
+  async exportBook(book) {
+    const format = exportFormatOf(book);
+    if (!format) throw new Error('Este livro não tem um formato próprio para exportar.');
 
+    if (format === 'pdf') {
+      const uri = await originalFiles.uri(book.originalPdf);
+      if (!uri) throw new Error('O arquivo original deste livro não está neste aparelho.');
+      const bytes = Platform.OS === 'web' ? new Uint8Array(await (await fetch(uri)).arrayBuffer()) : await new File(uri).bytes();
+      await shareBytes(bytes, fileName(book, format), 'application/pdf');
+      return;
+    }
+
+    const info = FORMATS[format];
     const content = format === 'json' ? toJson(book) : toText(book);
     const name = fileName(book, format);
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import BookCover, { useShelfLayout } from './BookCover';
-import ChangeHistoryModal from './ChangeHistoryModal';
+import { exportFormatOf } from '../services/exporter';
 import BookEditModal from './BookEditModal';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import Touchable from './Touchable';
@@ -29,11 +29,9 @@ export default function BookCard({
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [menuVisible, setMenuVisible] = useState(false);
-  const [historyVisible, setHistoryVisible] = useState(false);
   const [editVisible, setEditVisible] = useState(false);
   const { coverWidth, cellWidth } = useShelfLayout();
-  const isOwn = book.isOwn !== false;
-  const changeCount = book.changeLog?.length || 0;
+  const formatLabel = exportFormatOf(book)?.toUpperCase();
   const press = () => (selecting ? onToggle && onToggle(book.id) : onPress && onPress(book));
   const longPress = () => {
     if (onLongPress) onLongPress(book.id);
@@ -185,47 +183,16 @@ export default function BookCard({
               </Touchable>
             )}
 
-            {onExport && (
-              <Touchable
-                style={styles.menuItem}
-                onPress={() => {
-                setMenuVisible(false);
-                setTimeout(() => onExport(book, 'txt'), 350);
-                }}
-              >
-                <Ionicons name="document-text-outline" size={20} color={colors.primary} />
-                <Text style={styles.menuItemText}>Exportar como TXT</Text>
-              </Touchable>
-            )}
-
-            {onExport && (
-              <Touchable
-                style={styles.menuItem}
-                onPress={() => {
-                setMenuVisible(false);
-                setTimeout(() => onExport(book, 'json'), 350);
-                }}
-              >
-                <Ionicons name="code-slash-outline" size={20} color={colors.primary} />
-                <Text style={styles.menuItemText}>Exportar como JSON</Text>
-              </Touchable>
-            )}
-
-            {!isOwn && (
+            {onExport && formatLabel && (
               <Touchable
                 style={styles.menuItem}
                 onPress={() => {
                   setMenuVisible(false);
-                  setHistoryVisible(true);
+                  setTimeout(() => onExport(book), 350);
                 }}
               >
-                <Ionicons name="git-compare-outline" size={20} color={colors.accent} />
-                <Text style={styles.menuItemText}>Histórico de Alterações</Text>
-                {changeCount > 0 && (
-                  <View style={styles.menuBadge}>
-                    <Text style={styles.menuBadgeText}>{changeCount}</Text>
-                  </View>
-                )}
+                <Ionicons name="share-outline" size={20} color={colors.primary} />
+                <Text style={styles.menuItemText}>Exportar {formatLabel}</Text>
               </Touchable>
             )}
 
@@ -279,11 +246,6 @@ export default function BookCard({
         }}
       />
 
-      <ChangeHistoryModal
-        visible={historyVisible}
-        book={book}
-        onClose={() => setHistoryVisible(false)}
-      />
     </View>
   );
 }
@@ -443,20 +405,6 @@ const createStyles = (colors) => StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 8,
     borderRadius: 8,
-  },
-  menuBadge: {
-    marginLeft: 'auto',
-    backgroundColor: colors.accent,
-    borderRadius: 10,
-    minWidth: 20,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    alignItems: 'center',
-  },
-  menuBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#FAF8F1',
   },
   menuItemDanger: {
     marginTop: 4,

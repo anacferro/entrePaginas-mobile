@@ -54,16 +54,6 @@ Na sincronização o app preserva esses valores locais; as regras e o modelo da 
   "bookmarks": [
     { "id": "pin-1", "chapterId": "chap-1", "title": "Cena do rio", "color": "#C0392B", "page": 3, "createdAt": "2026-11-02T09:00:00.000Z" }
   ],
-  "changeLog": [
-    {
-      "id": "change-1",
-      "type": "edit",
-      "chapterTitle": "Capítulo 1",
-      "before": { "title": "Capítulo 1", "content": "texto antigo" },
-      "after": { "title": "Capítulo 1", "content": "texto novo" },
-      "date": "2026-11-04T12:00:00.000Z"
-    }
-  ],
   "createdAt": "2026-11-01T10:00:00.000Z",
   "updatedAt": "2026-11-04T12:00:00.000Z"
 }
@@ -74,8 +64,8 @@ Na sincronização o app preserva esses valores locais; as regras e o modelo da 
 | `tags` | lista de até 5 textos curtos, em minúsculas |
 | `status` | `"estante"` ou `"bau"` | `"bau"` é o livro arquivado |
 | `locked` | boolean | `true` quando o livro exige biometria para abrir (o campo sincroniza, mas a verificação é feita no aparelho) |
-| `isOwn` | boolean | `false` para livros importados; só eles têm `changeLog` |
-| `changeLog[].type` | `edit`, `add`, `delete` ou `move` | histórico antes/depois |
+| `isOwn` | boolean | `false` para livros importados |
+| `sourceFormat` | `"txt"`, `"json"`, `"pdf"`, `"epub"` ou `null` | formato do arquivo importado; define se o livro pode ser exportado |
 
 ### Documento `users/{uid}/books/{bookId}/chapters/{chapterId}`
 

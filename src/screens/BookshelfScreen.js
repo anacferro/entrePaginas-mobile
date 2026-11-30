@@ -149,10 +149,10 @@ export default function BookshelfScreen({ navigation }) {
     }
   };
 
-  const handleExportBook = async (book, format) => {
+  const handleExportBook = async (book) => {
     if (book.locked && !(await biometrics.unlock(book.title))) return;
     try {
-      await exporter.exportBook(book, format);
+      await exporter.exportBook(book);
     } catch (e) {
       toast.show(e.message || 'Não foi possível exportar o livro. Tente de novo.', 'error');
     }

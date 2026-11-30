@@ -26,7 +26,7 @@ Os livros ficam salvos no aparelho e são sincronizados com a nuvem em segundo p
 4. **PDF importado:** o livro abre mostrando o próprio PDF, idêntico ao arquivo (iPhone e web). O botão de documento no topo do leitor alterna para o texto adaptado, onde valem fonte, tema e a companheira de leitura. Para grifar no próprio PDF, ligue o pincel, escolha a cor e arraste o dedo sobre o texto; toque num grifo para apagar. O PDF original precisa de internet. Livros importados antes dessa versão precisam ser importados de novo.
 5. **Livro baixado do catálogo:** enquanto o texto completo não chega, a capa mostra "Baixando o texto...". O app tenta de novo sozinho e o livro não some.
 
-Livros importados são considerados de terceiros: toda edição fica registrada no **Histórico de Alterações** (menu `⋮` do livro), com a versão anterior e a nova.
+Livros importados são considerados de terceiros.
 
 ## 4. Ler, escrever e anotar
 
@@ -47,7 +47,7 @@ Livros importados são considerados de terceiros: toda edição fica registrada 
 
 - **Editar Livro** (menu `⋮`): título, subtítulo, categoria, etiquetas e cores.
 - A busca da Estante também encontra livros pelas etiquetas.
-- **Exportar como TXT** ou **JSON** (menu `⋮`): no celular abre o compartilhamento; no navegador baixa o arquivo.
+- **Exportar** (menu `⋮`): só no formato do próprio livro (PDF, TXT ou JSON importado). No celular abre o compartilhamento; no navegador baixa o arquivo. Livro escrito no app e EPUB não têm essa opção.
 - **Mover para o Baú**: arquiva sem apagar. No **Baú** é possível restaurar um livro, restaurar todos ou excluir de vez.
 
 ## 7. Configurações: tema, conta e dados
@@ -69,7 +69,7 @@ Toque na engrenagem no topo de qualquer tela principal para abrir as **Configura
 
 1. Mostrar o login com o Google; reabrir o app e mostrar a sessão preservada.
 2. Procurar um livro em Descobrir > Buscar.
-3. Importar um PDF ou EPUB e abrir o Histórico de Alterações depois de editar um capítulo.
+3. Importar um PDF ou TXT e exportar pelo menu `⋮`, que oferece só o formato do próprio arquivo.
 4. No leitor: grifar, marcar a página e reordenar capítulos.
 5. Fotografar uma página, transcrever com IA e usar a companheira de leitura; proteger um livro com biometria.
 6. Desligar a internet do aparelho: mostrar que o app continua funcionando; religar e criar um livro para ver que ele chega à nuvem.

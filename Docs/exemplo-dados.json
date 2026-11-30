@@ -26,7 +26,6 @@
               "createdAt": "2026-11-02T09:00:00.000Z"
             }
           ],
-          "changeLog": [],
           "createdAt": "2026-11-01T10:00:00.000Z",
           "updatedAt": "2026-11-04T12:00:00.000Z",
           "chapters": {
@@ -64,16 +63,6 @@
           "locked": true,
           "chapterCount": 1,
           "bookmarks": [],
-          "changeLog": [
-            {
-              "id": "change-1",
-              "type": "edit",
-              "chapterTitle": "Capítulo 1",
-              "before": { "title": "Capítulo 1", "content": "Texto original do arquivo." },
-              "after": { "title": "Capítulo 1", "content": "Texto original do arquivo, com correção." },
-              "date": "2026-11-04T12:00:00.000Z"
-            }
-          ],
           "createdAt": "2026-11-03T15:30:00.000Z",
           "updatedAt": "2026-11-04T12:00:00.000Z",
           "chapters": {
@@ -101,7 +90,6 @@
           "locked": false,
           "chapterCount": 0,
           "bookmarks": [],
-          "changeLog": [],
           "createdAt": "2026-10-20T08:00:00.000Z",
           "updatedAt": "2026-11-01T18:00:00.000Z",
           "chapters": {}

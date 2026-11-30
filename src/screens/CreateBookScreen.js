@@ -76,7 +76,7 @@ export default function CreateBookScreen({ navigation, route }) {
     }
   }, [route?.params?.initialTab]);
 
-  const saveImported = useCallback(async (file) => {
+  const saveImported = useCallback(async (file, sourceFormat) => {
     const bookTitle = (file.title || '').trim() || file.name || 'Livro importado';
     const newBook = await storage.addBook({
       title: bookTitle,
@@ -91,6 +91,7 @@ export default function CreateBookScreen({ navigation, route }) {
       normalization: file.normalization || null,
       coverImage: file.coverImage || null,
       isOwn: false,
+      sourceFormat,
       chapters: file.chapters,
     });
     const savedFont = file.font ? await bookFonts.save(newBook.id, file.font).catch(() => null) : null;
@@ -112,7 +113,7 @@ export default function CreateBookScreen({ navigation, route }) {
       setImporting(true);
       setSelectedFormat(format);
       const file = await task();
-      if (file) await saveImported(file);
+      if (file) await saveImported(file, format);
     } catch (e) {
       dialog.alert('Falha na Importação', e.message || 'Não foi possível ler o arquivo selecionado.');
     } finally {

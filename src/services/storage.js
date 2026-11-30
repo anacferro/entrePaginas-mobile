@@ -124,21 +124,6 @@ function syncPages(book) {
   if (book.isOwn !== false) book.totalPages = pagesOf(book.chapters);
 }
 
-function logChange(book, type, chapterTitle, before, after) {
-  if (book.isOwn !== false) return;
-  book.changeLog = [
-    {
-      id: newId('change'),
-      type,
-      chapterTitle,
-      before: before ? { title: before.title, content: before.content } : null,
-      after: after ? { title: after.title, content: after.content } : null,
-      date: new Date().toISOString(),
-    },
-    ...(book.changeLog || []),
-  ];
-}
-
 function profileFor(authUser) {
   if (!authUser) return INITIAL_USER;
   return {
@@ -225,9 +210,9 @@ export const storage = {
       isOwn: bookData.isOwn !== false,
       textPending: bookData.textPending || null,
       catalog: bookData.catalog || null,
+      sourceFormat: bookData.sourceFormat || null,
       normalization: bookData.normalization || null,
       bookmarks: [],
-      changeLog: [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       chapters: bookData.chapters && bookData.chapters.length > 0 ? bookData.chapters : [
@@ -315,7 +300,6 @@ export const storage = {
 
     book.chapters.push(newChapter);
     syncPages(book);
-    logChange(book, 'add', newChapter.title, null, newChapter);
     book.updatedAt = new Date().toISOString();
     await saveBooks(list);
     return book;
@@ -340,7 +324,6 @@ export const storage = {
 
     chapter.marks = relocateMarks(chapter.marks, chapter.content);
     syncPages(book);
-    logChange(book, 'edit', chapter.title, before, chapter);
     book.updatedAt = new Date().toISOString();
     await saveBooks(list);
     return book;
@@ -358,7 +341,6 @@ export const storage = {
 
     const [chapter] = book.chapters.splice(from, 1);
     book.chapters.splice(to, 0, chapter);
-    logChange(book, 'move', chapter.title, { title: `Posição ${from + 1}` }, { title: `Posição ${to + 1}` });
     book.updatedAt = new Date().toISOString();
     await saveBooks(list);
     return book;
@@ -370,11 +352,9 @@ export const storage = {
     const book = list.find(b => b.id === bookId);
     if (!book) return null;
 
-    const removed = book.chapters.find(c => c.id === chapterId);
     book.chapters = book.chapters.filter(c => c.id !== chapterId);
     book.bookmarks = (book.bookmarks || []).filter(bm => bm.chapterId !== chapterId);
     syncPages(book);
-    if (removed) logChange(book, 'delete', removed.title, removed, null);
     book.updatedAt = new Date().toISOString();
     await saveBooks(list);
     return book;
