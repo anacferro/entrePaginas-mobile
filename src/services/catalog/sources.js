@@ -99,11 +99,19 @@ const OL_FIELDS = [
   'cover_i', 'publisher', 'public_scan_b', 'number_of_pages_median', 'has_fulltext',
 ].join(',');
 
+function editionTitle(doc, requested) {
+  const iso3 = requested && requested !== 'en' ? languageIso3(requested) : null;
+  if (!iso3) return null;
+  const edition = (doc.editions?.docs || []).find((e) => (e.language || []).includes(iso3) && e.title);
+  return edition ? edition.title : false;
+}
+
 export function fromOpenLibraryDoc(doc, requested) {
+  const translated = doc.editions ? editionTitle(doc, requested) : null;
   const base = {
     source: 'openlibrary',
     sourceId: doc.key,
-    title: [doc.title, doc.subtitle].filter(Boolean).join(': '),
+    title: translated || [doc.title, doc.subtitle].filter(Boolean).join(': '),
     authors: list(doc.author_name).slice(0, 3).map(cleanAuthor),
     year: doc.first_publish_year || null,
     publisher: list(doc.publisher)[0] || null,
@@ -116,6 +124,7 @@ export function fromOpenLibraryDoc(doc, requested) {
     access: classifyOpenLibrary(doc),
   };
   base.genres = genresOf(base.subjects, base.title);
+  if (translated === false) return { ...base, language: null, languages: [] };
   return withLanguage(base, requested, doc.language);
 }
 
@@ -132,7 +141,8 @@ export const openlibrary = {
       `q=${encodeURIComponent(q)}`,
       `limit=${limit}`,
       `page=${page}`,
-      `fields=${OL_FIELDS}`,
+      `fields=${OL_FIELDS}${lang ? ',editions,editions.title,editions.language' : ''}`,
+      lang ? `lang=${language}` : '',
       lang ? `language=${lang}` : '',
       freeOnly ? 'has_fulltext=true' : '',
     ].filter(Boolean);

@@ -100,7 +100,7 @@ export function buildSignals({ taste, declared, feedback = {}, works = {} }) {
     wantAuthors: d.wantAuthors || [],
     knownAuthors: [...knownAuthors],
     boostAuthors: [...boostAuthors],
-    languages: [...new Set([...(d.languages || []), ...topKeys(taste?.languages?.liked, 2)])],
+    languages: (d.languages || []).length ? [...new Set(d.languages)] : topKeys(taste?.languages?.liked, 2),
     eras: [...new Set([...(d.eras || []), ...topKeys(taste?.eras?.liked, 2)])],
     source: hasDeclared && hasInferred ? 'misto' : hasDeclared ? 'declarado' : hasInferred ? 'inferido' : hasFeedback ? 'feedback' : 'nenhum',
   };
