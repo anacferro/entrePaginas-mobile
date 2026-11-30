@@ -117,14 +117,6 @@ export default function ForYouView() {
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.intro}>
-        <Ionicons name="sparkles-outline" size={18} color={colors.primary} />
-        <Text style={styles.introText}>
-          {noProfile
-            ? 'Ainda sabemos pouco sobre você. Declare seus gostos ou avalie livros lidos para sugestões mais certeiras. Enquanto isso, mostramos descobertas variadas.'
-            : `Sugestões baseadas no que você ${base?.ctx.signals.source === 'declarado' ? 'declarou' : base?.ctx.signals.source === 'inferido' ? 'leu e avaliou' : 'declarou, leu e avaliou'}. Livros que você só adicionou não contam como gosto.`}
-        </Text>
-      </View>
       <Touchable style={styles.profileLink} onPress={() => navigation.navigate('PerfilLiterario')} accessibilityLabel="Abrir meu perfil literário">
         <Text style={styles.profileLinkText}>{noProfile ? 'Montar meu perfil literário' : 'Ver e editar meu perfil literário'}</Text>
         <Ionicons name="chevron-forward" size={16} color={colors.primary} />
@@ -192,8 +184,6 @@ export default function ForYouView() {
 
 const createStyles = (colors) => StyleSheet.create({
   wrap: { gap: space.md },
-  intro: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', padding: space.md, borderRadius: radius.md, backgroundColor: colors.primaryLight },
-  introText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.text },
   profileLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border },
   profileLinkText: { fontSize: 13, fontWeight: '700', color: colors.primary },
   sectionLabel: { fontSize: 13, fontWeight: '700', color: colors.text },
