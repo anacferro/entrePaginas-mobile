@@ -121,6 +121,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
   const [bookmarkTitle, setBookmarkTitle] = useState('');
   const [bookmarkColor, setBookmarkColor] = useState(PIN_COLORS[0]);
   const [annotating, setAnnotating] = useState(false);
+  const [pdfColor, setPdfColor] = useState(HIGHLIGHT_COLORS[0].color);
   const [viewMode, setViewMode] = useState(null);
   const [pdfTotal, setPdfTotal] = useState(0);
   const [pdfSync, setPdfSync] = useState(null);
@@ -330,6 +331,32 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
   };
 
   const isOwnBook = book?.isOwn !== false;
+  const pdfMarks = book?.pdfMarks ?? NO_BOOKMARKS;
+
+  const savePdfMarks = async (next) => {
+    setBook((prev) => ({ ...prev, pdfMarks: next }));
+    try {
+      await storage.updateBook(book.id, { pdfMarks: next });
+    } catch {
+      toast.show('Não foi possível salvar o grifo.', 'error');
+    }
+  };
+
+  const addPdfMark = (mark) => savePdfMarks([...pdfMarks, mark].slice(-300));
+  const removePdfMark = (id) => savePdfMarks(pdfMarks.filter((mark) => mark.id !== id));
+
+  const openPdfMark = (mark) => {
+    setShowSummary(false);
+    if (showOriginal) {
+      setPdfJump({ page: mark.page });
+      setPdfSync({ pdf: mark.page, text: pageIndex });
+      return;
+    }
+    setPdfJump(null);
+    setPdfSync({ pdf: mark.page, text: pageIndex });
+    setAnnotating(false);
+    setViewMode('original');
+  };
   const bookmarks = book?.bookmarks ?? NO_BOOKMARKS;
   const currentBookmark = bookmarks.find(bm => bm.chapterId === currentChapter.id && bm.page === currentPageNumber);
 
@@ -364,11 +391,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
   };
 
   const toggleAnnotating = () => {
-    if (showOriginal) {
-      setViewMode('text');
-      toast.show('Abri o texto deste ponto para você grifar. Para voltar ao PDF, toque no ícone de documento.');
-    }
-    setAnnotating(showOriginal || !annotating);
+    setAnnotating(!annotating);
     setSelection(null);
     setShowSettings(false);
   };
@@ -964,7 +987,26 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
 
       {showOriginal && (
         <View style={styles.readerScroll}>
-          <OriginalPdf path={book.originalPdf} background={readerBg} textColor={readerTextColor} onPage={handlePdfScroll} jump={pdfJump} start={{ page: pdfExact, ratio: pdfRatio }} />
+          <OriginalPdf path={book.originalPdf} background={readerBg} textColor={readerTextColor} onPage={handlePdfScroll} jump={pdfJump} start={{ page: pdfExact, ratio: pdfRatio }} marks={pdfMarks} brush={annotating ? pdfColor : null} onMark={addPdfMark} onUnmark={removePdfMark} />
+          {annotating && (
+            <View style={[styles.pdfBrushBar, { backgroundColor: colors.surface }]}>
+              <Text style={[styles.annotateHint, { color: colors.textSecondary }]}>Arraste o dedo sobre o texto. Toque num grifo para apagar.</Text>
+              <View style={styles.pdfBrushTools}>
+                {HIGHLIGHT_COLORS.map((item) => (
+                  <Touchable
+                    key={item.color}
+                    style={[styles.markerDot, { backgroundColor: item.color }, pdfColor === item.color && { borderWidth: 3, borderColor: colors.primary }]}
+                    onPress={() => setPdfColor(item.color)}
+                    accessibilityLabel={`Grifar de ${item.label}`}
+                    accessibilityState={{ selected: pdfColor === item.color }}
+                  />
+                ))}
+                <Touchable style={styles.annotateDone} onPress={toggleAnnotating}>
+                  <Text style={styles.annotateDoneText}>Concluir</Text>
+                </Touchable>
+              </View>
+            </View>
+          )}
           <View style={styles.pdfBar}>
             <Touchable style={styles.pdfBarBtn} onPress={() => goPdfPage(pdfShown - 1)} accessibilityLabel="Página anterior do PDF">
               <Ionicons name="chevron-back" size={20} color={readerTextColor} />
@@ -1000,7 +1042,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
           </Touchable>
         )}
 
-        {annotating && (
+        {annotating && !showOriginal && (
           <View style={[styles.annotateBar, { backgroundColor: colors.surface }]}>
             <View style={styles.annotateHeader}>
               <Text style={[styles.annotateHint, { color: colors.textSecondary }]}>
@@ -1106,7 +1148,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
                 {[
                   { key: 'chapters', label: 'Capítulos' },
                   { key: 'bookmarks', label: `Marcadores (${markerItems.length})` },
-                  { key: 'highlights', label: `Grifos (${highlights.length})` },
+                  { key: 'highlights', label: `Grifos (${highlights.length + pdfMarks.length})` },
                 ].map(tab => (
                   <Touchable
                     key={tab.key}
@@ -1123,11 +1165,25 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
 
             {summaryTab === 'highlights' ? (
               <ScrollView style={styles.tocList}>
-                {highlights.length === 0 && (
+                {highlights.length + pdfMarks.length === 0 && (
                   <Text style={styles.emptyBookmarks}>
                     Nenhum trecho grifado. Use o marca-texto no topo do leitor para selecionar e grifar trechos.
                   </Text>
                 )}
+                {pdfMarks.map((mark) => (
+                  <View key={mark.id} style={styles.tocItem}>
+                    <Touchable style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }} onPress={() => openPdfMark(mark)}>
+                      <View style={[styles.highlightBar, { backgroundColor: mark.color }]} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.tocItemTitle} numberOfLines={3}>{mark.text || 'Trecho grifado no PDF'}</Text>
+                        <Text style={styles.tocItemMeta} numberOfLines={1}>PDF • Página {mark.page}</Text>
+                      </View>
+                    </Touchable>
+                    <Touchable onPress={() => removePdfMark(mark.id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="Remover grifo">
+                      <Ionicons name="trash-outline" size={17} color={colors.textMuted} />
+                    </Touchable>
+                  </View>
+                ))}
                 {highlights.map((h) => (
                   <View key={h.id} style={styles.tocItem}>
                     <Touchable
@@ -1953,6 +2009,16 @@ const createStyles = (colors) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: colors.onPrimary,
+  },
+  pdfBrushBar: {
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    gap: 8,
+  },
+  pdfBrushTools: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   pdfBar: {
     flexDirection: 'row',

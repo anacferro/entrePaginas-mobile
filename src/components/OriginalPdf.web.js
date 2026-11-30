@@ -3,19 +3,14 @@ import { View, ActivityIndicator, Text } from 'react-native';
 import { originalFiles } from '../services/originalFiles';
 import { pdfViewerHtml } from '../services/pdfViewerHtml';
 
-export default function OriginalPdf({ path, background, textColor, onPage, jump, start }) {
+export default function OriginalPdf({ path, background, textColor, onPage, jump, start, marks, brush, onMark, onUnmark }) {
   const [state, setState] = useState({ uri: null, html: null, failed: false });
   const frame = useRef(null);
-  const handler = useRef(onPage);
-  const startRef = useRef(start);
+  const latest = useRef({ onPage, onMark, onUnmark, start, marks, brush });
 
   useEffect(() => {
-    startRef.current = start;
-  }, [start]);
-
-  useEffect(() => {
-    handler.current = onPage;
-  }, [onPage]);
+    latest.current = { onPage, onMark, onUnmark, start, marks, brush };
+  }, [onPage, onMark, onUnmark, start, marks, brush]);
 
   useEffect(() => {
     let pdfUri = null;
@@ -27,7 +22,7 @@ export default function OriginalPdf({ path, background, textColor, onPage, jump,
         if (alive) setState({ uri: null, html: null, failed: true });
         return;
       }
-      htmlUri = URL.createObjectURL(new Blob([pdfViewerHtml({ url: uri, ...startRef.current })], { type: 'text/html' }));
+      htmlUri = URL.createObjectURL(new Blob([pdfViewerHtml({ url: uri, ...latest.current.start, marks: latest.current.marks, brush: latest.current.brush })], { type: 'text/html' }));
       if (alive) setState({ uri, html: htmlUri, failed: false });
     }).catch(() => alive && setState({ uri: null, html: null, failed: true }));
     return () => {
@@ -40,7 +35,15 @@ export default function OriginalPdf({ path, background, textColor, onPage, jump,
   useEffect(() => {
     const listen = (event) => {
       if (event.source !== frame.current?.contentWindow) return;
-      if (event.data?.type === 'pdfpage' && handler.current) handler.current(event.data.page, event.data.total, event.data.found);
+      const message = event.data;
+      const now = latest.current;
+      if (message?.type === 'mark') now.onMark?.(message.mark);
+      if (message?.type === 'unmark') now.onUnmark?.(message.id);
+      if (message?.type === 'pdfpage') {
+        event.source.postMessage({ type: 'brush', color: now.brush }, '*');
+        event.source.postMessage({ type: 'marks', marks: now.marks }, '*');
+        now.onPage?.(message.page, message.total, message.found);
+      }
     };
     window.addEventListener('message', listen);
     return () => window.removeEventListener('message', listen);
@@ -49,6 +52,14 @@ export default function OriginalPdf({ path, background, textColor, onPage, jump,
   useEffect(() => {
     if (jump?.page && frame.current?.contentWindow) frame.current.contentWindow.postMessage({ ...jump, type: 'goto' }, '*');
   }, [jump]);
+
+  useEffect(() => {
+    frame.current?.contentWindow?.postMessage({ type: 'brush', color: brush }, '*');
+  }, [brush]);
+
+  useEffect(() => {
+    frame.current?.contentWindow?.postMessage({ type: 'marks', marks }, '*');
+  }, [marks]);
 
   if (state.failed) {
     return (

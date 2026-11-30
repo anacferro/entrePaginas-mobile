@@ -190,3 +190,19 @@ Guardados no AsyncStorage por usuário e **fora do Firestore**: as regras de seg
 4. Excluir um livro definitivamente também o remove da nuvem.
 
 **Limitação assumida:** não há resolução de conflito por campo. Se o mesmo livro for editado em dois aparelhos ao mesmo tempo, a versão mais recente substitui a outra.
+
+## Grifos no PDF original
+
+Campo opcional `pdfMarks` do livro (até 300 itens), sincronizado junto com os demais campos do livro. As medidas vão de 0 a 1, proporcionais à largura e à altura da página.
+
+```json
+"pdfMarks": [
+  {
+    "id": "pdf-1796070347000-4821",
+    "page": 3,
+    "color": "#FFE680",
+    "text": "trecho grifado",
+    "rects": [{ "x": 0.12, "y": 0.08, "w": 0.61, "h": 0.02 }]
+  }
+]
+```
