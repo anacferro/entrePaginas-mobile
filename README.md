@@ -155,7 +155,7 @@ Limites assumidos: a IA ainda pode reconhecer um clássico famoso pelo estilo do
 
 ## 📖 Leitor Personalizável
 
-Toque em **Aa** no topo do leitor para abrir o painel de ajustes, com prévia do texto e quatro abas:
+Toque em **Aa** no topo do leitor para abrir o painel de ajustes (tocar fora dele fecha, como nos demais painéis do leitor), com prévia do texto e quatro abas:
 
 - **Aparência:** tema *Auto* (segue o app e o papel do livro), *Claro* (#FAF8F1), *Creme* (#E9E2D0), *Verde* suave e *Escuro* verde profundo; brilho do leitor (escurece só a tela do leitor, sem mexer no brilho do aparelho).
 - **Tipografia:** fonte (a do livro, serifada, sem serifa ou máquina), tamanho de 14 a 30 e alinhamento (esquerda ou justificado).

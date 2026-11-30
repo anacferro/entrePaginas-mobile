@@ -1026,6 +1026,10 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
       )}
 
       {showSettings && !focusMode && (
+        <Pressable style={styles.settingsDismiss} onPress={() => setShowSettings(false)} accessibilityLabel="Fechar ajustes de leitura" />
+      )}
+
+      {showSettings && !focusMode && (
         <ReaderSettings
           prefs={prefs}
           onChange={updatePrefs}
@@ -1043,6 +1047,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
         onRequestClose={() => setShowSummary(false)}
       >
         <View style={styles.modalBackdrop}>
+          <Pressable style={styles.modalDismiss} onPress={() => setShowSummary(false)} accessibilityLabel="Fechar sumário" />
           <View style={[styles.modalContent, { backgroundColor: colors.surfaceWarm }]}>
             <View style={styles.modalHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -1252,6 +1257,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
         onRequestClose={() => setShowBookmarkSheet(false)}
       >
         <KeyboardAvoidingView style={styles.modalBackdrop} behavior="padding">
+          <Pressable style={styles.modalDismiss} onPress={() => setShowBookmarkSheet(false)} accessibilityLabel="Fechar marcador" />
           <View style={[styles.modalContent, { backgroundColor: colors.surfaceWarm }]}>
             <View style={styles.modalHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -1812,6 +1818,13 @@ const createStyles = (colors) => StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
+  },
+  modalDismiss: {
+    flex: 1,
+  },
+  settingsDismiss: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 79,
   },
   modalContent: {
     borderTopLeftRadius: 20,
