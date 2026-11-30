@@ -15,7 +15,7 @@ Os livros ficam salvos no aparelho e são sincronizados com a nuvem em segundo p
 
 1. Toque em **Novo Livro** (o **+** central da barra inferior).
 2. Escolha as cores da capa, do título e da folha. A capa muda ao vivo.
-3. Opcional: em **Buscar no Google Books**, digite um título, autor ou uma letra e toque em um resultado para preencher título, autor, categoria e páginas. A busca também consulta o Project Gutenberg (domínio público): esses livros trazem o texto completo, baixado em segundo plano com a formatação original (negrito e itálico). Se nenhum texto completo for encontrado, os livros aparecem mesmo assim e entram na estante só com os dados e a sinopse. Em **Ver catálogo de A a Z** você navega por letra e idioma, 30 livros por vez, com rolagem infinita.
+3. A busca de livros dentro desta tela está desativada por enquanto. Para procurar obras, use **Descobrir > Buscar**.
 4. Preencha o título e, se quiser, escreva o primeiro capítulo. Toque em **Salvar Livro na Estante**. Nos livros que você escreve, depois basta tocar no meio da página, no leitor, para o teclado abrir e continuar escrevendo (as bordas continuam virando a página).
 
 ## 3. Importar um arquivo
@@ -68,7 +68,7 @@ Toque na engrenagem no topo de qualquer tela principal para abrir as **Configura
 ## 9. Roteiro sugerido para a apresentação (5 a 7 minutos)
 
 1. Mostrar o login com o Google; reabrir o app e mostrar a sessão preservada.
-2. Criar um livro usando a busca do Google Books.
+2. Procurar um livro em Descobrir > Buscar.
 3. Importar um PDF ou EPUB e abrir o Histórico de Alterações depois de editar um capítulo.
 4. No leitor: grifar, marcar a página e reordenar capítulos.
 5. Fotografar uma página, transcrever com IA e usar a companheira de leitura; proteger um livro com biometria.

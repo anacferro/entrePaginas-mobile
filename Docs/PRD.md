@@ -143,6 +143,8 @@ Entregar um aplicativo mobile funcional em Expo, testado em celular real, que cu
 | RF-IMP-13 | O sistema deve preservar a estrutura do PDF no texto adaptado: títulos como capítulos, letra capitular, estrofes de versos e folha de rosto. | I |
 | RF-IMP-14 | Se o texto completo de uma obra não puder ser baixado, o livro deve continuar na estante com a indicação "Baixando o texto...", e o app deve tentar de novo sem pedir nada à pessoa. | E |
 
+> **Desativado por enquanto:** a busca ao criar um livro e o catálogo de A a Z foram retirados da tela de Novo Livro, então RF-IMP-04 a RF-IMP-08 (busca, escolha da obra e download do texto completo) não estão acessíveis nesta versão.
+
 ### 7.7 Inteligência artificial (IA)
 
 | ID | Requisito | Prioridade |

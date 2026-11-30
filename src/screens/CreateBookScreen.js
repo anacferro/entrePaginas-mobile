@@ -11,9 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Header from '../components/Header';
-import GoogleBooksSearch from '../components/GoogleBooksSearch';
 import FormatCard from '../components/FormatCard';
-import { fetchFullTextInBackground } from '../services/googleImport';
 import { bookFonts } from '../services/bookFonts';
 import { originalFiles } from '../services/originalFiles';
 import { Section, Field, CoverPicker, CategoryPicker, ColorRow, FontPicker, fieldStyles } from '../components/FormBlocks';
@@ -22,7 +20,7 @@ import { dialog } from '../services/dialog';
 import { importer } from '../services/importer';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import { COVER_COLORS, TITLE_COLORS, PAPER_COLORS, CATEGORIES, DEFAULT_COVER_COLOR, DEFAULT_TITLE_COLOR, DEFAULT_PAPER_COLOR } from '../theme/bookOptions';
+import { COVER_COLORS, TITLE_COLORS, PAPER_COLORS, DEFAULT_COVER_COLOR, DEFAULT_TITLE_COLOR, DEFAULT_PAPER_COLOR } from '../theme/bookOptions';
 import Touchable from '../components/Touchable';
 import { useToast } from '../components/Toast';
 import { fonts, radius } from '../theme/tokens';
@@ -53,8 +51,6 @@ export default function CreateBookScreen({ navigation, route }) {
   const [fontFamily, setFontFamily] = useState('serif');
   const [saving, setSaving] = useState(false);
   const [coverImage, setCoverImage] = useState(null);
-  const [searchKey, setSearchKey] = useState(0);
-  const adding = useRef(new Set());
   const [tags, setTags] = useState([]);
 
   const [selectedFormat, setSelectedFormat] = useState('pdf');
@@ -70,7 +66,6 @@ export default function CreateBookScreen({ navigation, route }) {
     setPaperColor(DEFAULT_PAPER_COLOR);
     setFontFamily('serif');
     setCoverImage(null);
-    setSearchKey(key => key + 1);
   }, []);
 
   useEffect(() => navigation.addListener('blur', resetForm), [navigation, resetForm]);
@@ -131,74 +126,6 @@ export default function CreateBookScreen({ navigation, route }) {
     (format, file) => runImport(format, () => importer.importDroppedFile(format, file)),
     [runImport]
   );
-
-  const handleSelectGoogleBook = async (book) => {
-    if (adding.current.has(book.title)) return;
-    adding.current.add(book.title);
-    try {
-      await addGoogleBook(book);
-    } finally {
-      adding.current.delete(book.title);
-    }
-  };
-
-  const addGoogleBook = async (book) => {
-    const normalize = (text) =>
-      (text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-
-    const [shelf, chest] = await Promise.all([
-      storage.getBooks(0).catch(() => []),
-      storage.getChestBooks(0).catch(() => []),
-    ]);
-    const existing = [...shelf, ...chest].find(b => normalize(b.title) === normalize(book.title));
-    if (existing) {
-      dialog.alert(
-        'Livro já cadastrado',
-        existing.status === 'bau'
-          ? `"${existing.title}" já está no seu Baú. Restaure-o de lá se quiser lê-lo.`
-          : `"${existing.title}" já está na sua estante.`
-      );
-      return;
-    }
-
-    const match = book.category
-      ? CATEGORIES.find(c => book.category.toLowerCase().includes(c.toLowerCase().split(' ')[0]))
-      : null;
-    const bookCategory = match || (book.category && book.category.length <= 30 ? book.category : 'Literatura');
-
-    try {
-      setSaving(true);
-      const newBook = await storage.addBook({
-        title: book.title,
-        subtitle: book.authors ? `Por ${book.authors}` : '',
-        category: bookCategory,
-        coverImage: book.thumbnail,
-        paperColor: '#EFE2C4',
-        fontFamily: 'serif',
-        totalPages: book.pageCount || undefined,
-        isOwn: false,
-        textPending: book.gutenbergId || null,
-        chapters: [
-          {
-            id: `chap-${Date.now()}-1`,
-            title: book.description ? 'Sinopse' : 'Capítulo 1',
-            content: book.description || 'Livro adicionado pela busca. Esta obra não traz o texto; use o botão de comentários no leitor para fazer suas anotações.',
-          },
-        ],
-      });
-
-      resetForm();
-      navigation.navigate('Estante');
-
-      fetchFullTextInBackground(newBook.id, newBook.title, book.authors, book.gutenbergId).then((result) => {
-        if (result === 'failed') toast.show('O texto completo ainda não pôde ser baixado. O livro continua na estante e o app tenta de novo.', 'info');
-      });
-    } catch {
-      dialog.alert('Erro ao Salvar', 'Não foi possível adicionar o livro à estante.');
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handleSaveBook = async () => {
     if (!title.trim()) {
@@ -298,8 +225,6 @@ export default function CreateBookScreen({ navigation, route }) {
 
           {activeTab === 'create' ? (
             <View>
-              <GoogleBooksSearch key={searchKey} onSelect={handleSelectGoogleBook} />
-
               <Section icon="create-outline" title="Informações">
                 <Field label="Título da obra *">
                   <TextInput
