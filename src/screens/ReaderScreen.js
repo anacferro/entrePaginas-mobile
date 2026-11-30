@@ -215,6 +215,12 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
     setCurrentPageIndex(idx);
   }, []);
 
+  const handleTapMiddle = () => {
+    const writable = book?.isOwn !== false && !focusMode;
+    if (writable && (!prefs.autoHide || chromeVisible)) setEditorMode('edit');
+    else if (prefs.autoHide) setChromeVisible((v) => !v);
+  };
+
   const handleTapText = (e) => {
     if (annotating) return;
     const pageX = e?.nativeEvent?.pageX ?? e?.nativeEvent?.locationX;
@@ -226,7 +232,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
         const rel = typeof x === 'number' ? (pageX - x) / width : pageX / windowWidth;
         if (rel < 0.25) turnerRef.current?.turn('prev');
         else if (rel > 0.75) turnerRef.current?.turn('next');
-        else if (prefs.autoHide) setChromeVisible((v) => !v);
+        else handleTapMiddle();
       });
       return;
     }
@@ -241,7 +247,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
         return;
       }
     }
-    if (prefs.autoHide) setChromeVisible((v) => !v);
+    handleTapMiddle();
   };
 
   const handleSelect = useCallback((start, end) => {

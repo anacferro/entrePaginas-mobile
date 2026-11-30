@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { webImages } from './webImages';
 import { INITIAL_BOOKS, INITIAL_USER } from './mockData';
 import { relocateMarks } from './marks';
+import { STARTER_TEXT } from './starterText';
 import { cloud } from './cloud';
 import { bookFonts } from './bookFonts';
 import { originalFiles } from './originalFiles';
@@ -233,7 +234,7 @@ export const storage = {
         {
           id: newId('chap'),
           title: 'Primeiras Linhas',
-          content: bookData.initialContent || 'Aqui começa a encadernação deste livro. As páginas em branco acolhem as ideias recém-nascidas do leitor e do autor.'
+          content: bookData.initialContent || STARTER_TEXT
         }
       ]
     };

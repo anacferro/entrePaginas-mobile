@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { camera } from '../services/camera';
 import { ai } from '../services/ai';
 import { dialog } from '../services/dialog';
+import { STARTER_TEXT } from '../services/starterText';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import Touchable from './Touchable';
 import useImageUri from './useImageUri';
@@ -43,7 +44,7 @@ export default function ChapterEditor({
   useEffect(() => {
     if (visible) {
       setTitle(chapter?.title || '');
-      setContent(chapter?.content || '');
+      setContent(chapter?.content === STARTER_TEXT ? '' : chapter?.content || '');
       setPhoto(chapter?.photo || null);
       setSaving(false);
     }
@@ -178,7 +179,7 @@ export default function ChapterEditor({
               onChangeText={setContent}
               multiline
               textAlignVertical="top"
-              autoFocus={!chapter}
+              autoFocus
             />
           </View>
 
