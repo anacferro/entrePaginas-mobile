@@ -42,7 +42,7 @@
       if (url.protocol === 'entrepaginas:') return true;
       if (url.protocol !== 'exp:') return false;
       const host = url.hostname;
-      return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.endsWith('.exp.direct');
+      return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.endsWith('.exp.direct') || /^c-[a-z0-9-]+\.on\.expo\.app$/.test(host);
     } catch {
       return false;
     }

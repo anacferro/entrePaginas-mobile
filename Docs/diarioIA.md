@@ -316,3 +316,5 @@ As correções das telas, as novas funcionalidades do leitor, a importação rea
 **Segunda rodada (PDF e navegação):** o calendário da tela ganhou dias da semana, meses com ano e detalhe ao tocar no dia; o PDF passou a ter até 3 páginas, com o calendário de leitura por ano (até os 3 anos mais recentes, escala de cor comum), tabela de resumo por ano, ano sob os meses do gráfico de páginas e últimas leituras com nota. Também ao tocar numa aba da barra inferior a tela volta ao topo. Os layouts do PDF foram conferidos renderizando PDFs de exemplo com dados fictícios, não no app logado.
 
 **Ainda precisa de revisão humana:** conferir no celular o botão de exportar (compartilhamento do PDF) e comparar alguns perfis da IA com o que se sabe dos livros.
+
+**Correção no dia da apresentação:** no iPhone, com `npx expo start --tunnel`, a página de login recusava o retorno porque o túnel do Expo passou a usar `*.on.expo.app`, e a regra só aceitava `*.exp.direct`. A regra foi ampliada para os endereços de túnel (`c-...on.expo.app`) e publicada no Firebase Hosting. Limite conhecido: a regra aceita qualquer túnel do Expo, não só o do projeto.
