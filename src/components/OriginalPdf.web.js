@@ -40,14 +40,14 @@ export default function OriginalPdf({ path, background, textColor, onPage, jump,
   useEffect(() => {
     const listen = (event) => {
       if (event.source !== frame.current?.contentWindow) return;
-      if (event.data?.type === 'pdfpage' && handler.current) handler.current(event.data.page, event.data.total);
+      if (event.data?.type === 'pdfpage' && handler.current) handler.current(event.data.page, event.data.total, event.data.found);
     };
     window.addEventListener('message', listen);
     return () => window.removeEventListener('message', listen);
   }, []);
 
   useEffect(() => {
-    if (jump?.page && frame.current?.contentWindow) frame.current.contentWindow.postMessage({ type: 'goto', page: jump.page }, '*');
+    if (jump?.page && frame.current?.contentWindow) frame.current.contentWindow.postMessage({ ...jump, type: 'goto' }, '*');
   }, [jump]);
 
   if (state.failed) {

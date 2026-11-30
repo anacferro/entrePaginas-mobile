@@ -28,7 +28,7 @@ export default function OriginalPdf({ path, background, textColor, onPage, jump,
   }, [path]);
 
   useEffect(() => {
-    if (jump?.page) web.current?.injectJavaScript(`window.gotoPage&&window.gotoPage(${jump.page});true;`);
+    if (jump?.page) web.current?.injectJavaScript(`window.jumpTo&&window.jumpTo(${JSON.stringify(jump)});true;`);
   }, [jump]);
 
   if (state.failed) {
@@ -52,7 +52,7 @@ export default function OriginalPdf({ path, background, textColor, onPage, jump,
       originWhitelist={['*']}
       onMessage={(event) => {
         const message = JSON.parse(event.nativeEvent.data);
-        if (message.type === 'pdfpage') onPage?.(message.page, message.total);
+        if (message.type === 'pdfpage') onPage?.(message.page, message.total, message.found);
       }}
       style={{ flex: 1, backgroundColor: background }}
     />

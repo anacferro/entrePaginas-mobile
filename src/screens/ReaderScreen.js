@@ -280,9 +280,10 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
     setPdfSync({ pdf: target, text });
     setCurrentPageIndex(text);
   };
-  const handlePdfScroll = (n, count) => {
+  const handlePdfScroll = (n, count, found) => {
     if (count && count !== pdfTotal) setPdfTotal(count);
-    followPdf(n, count || pdfCount);
+    if (found) setPdfSync({ pdf: n, text: pageIndex });
+    else followPdf(n, count || pdfCount);
   };
   const goPdfPage = (n) => {
     const target = Math.max(1, Math.min(pdfCount, n));
@@ -378,7 +379,13 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
     setExplainFor({ text: text.length > 1500 ? `${text.slice(0, 1500)}...` : text, pageIndex });
   };
 
-  const goToPageIndex = (idx) => setCurrentPageIndex(Math.max(0, Math.min(pages.length - 1, idx)));
+  const goToPageIndex = (idx, title) => {
+    const target = Math.max(0, Math.min(pages.length - 1, idx));
+    setCurrentPageIndex(target);
+    if (!showOriginal) return;
+    const estimate = totalPages <= 1 ? 1 : Math.round((target / (totalPages - 1)) * (pdfCount - 1)) + 1;
+    setPdfJump({ page: estimate, title, titles: title ? chapters.map((c) => c.title) : undefined });
+  };
 
   const openPin = () => {
     if (!selection) return;
@@ -457,7 +464,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
   };
 
   const goToBookmark = (bm) => {
-    setCurrentPageIndex(Math.max(0, Math.min(pages.length - 1, bm.page - 1)));
+    goToPageIndex(bm.page - 1);
     setShowSummary(false);
   };
 
@@ -1104,7 +1111,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
                     <Touchable
                       style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
                       onPress={() => {
-                        setCurrentPageIndex(h.pageIndex);
+                        goToPageIndex(h.pageIndex);
                         setShowSummary(false);
                       }}
                     >
@@ -1156,7 +1163,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
                       <Touchable
                         style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
                         onPress={() => {
-                          setCurrentPageIndex(item.pin.pageIndex);
+                          goToPageIndex(item.pin.pageIndex);
                           setShowSummary(false);
                         }}
                       >
@@ -1193,7 +1200,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
                   <Touchable
                     style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
                     onPress={() => {
-                      setCurrentPageIndex(firstPageOf(chap.id));
+                      goToPageIndex(firstPageOf(chap.id), chap.title);
                       setShowSummary(false);
                     }}
                   >

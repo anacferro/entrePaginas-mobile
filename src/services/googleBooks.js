@@ -133,10 +133,10 @@ async function searchCatalogs(term) {
       const matched = await Promise.all(
         books.map(async (book) => {
           const entry = await publicDomain.findEntry(book.title, book.authors);
-          return entry ? { ...book, gutenbergId: entry.id } : null;
+          return entry ? { ...book, gutenbergId: entry.id } : book;
         })
       );
-      return matched.filter(Boolean);
+      return matched;
     } catch (error) {
       errors.push(error);
     }
@@ -238,10 +238,12 @@ export const googleBooks = {
       throw new Error(failureMessage([direct.reason, ...(catalog.reason?.errors || [])]));
     }
 
-    return merge(
+    const found = catalog.status === 'fulfilled' ? catalog.value : [];
+    const withText = merge(
       direct.status === 'fulfilled' ? direct.value : [],
-      catalog.status === 'fulfilled' ? catalog.value : [],
+      found.filter((book) => book.gutenbergId),
       term
     );
+    return withText.length ? withText : found;
   },
 };

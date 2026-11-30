@@ -35,7 +35,7 @@ export default function GoogleBooksSearch({ onSelect }) {
     setLoading(true);
     setError(null);
     try {
-      setResults((await googleBooks.search(query)).filter((b) => b.gutenbergId));
+      setResults(await googleBooks.search(query));
     } catch (e) {
       setResults(null);
       setError(e.message || 'Não foi possível consultar o Google Books.');
@@ -99,7 +99,7 @@ export default function GoogleBooksSearch({ onSelect }) {
       {loading && (
         <View style={styles.stateBox}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={styles.stateText}>Procurando obras com texto completo...</Text>
+          <Text style={styles.stateText}>Procurando livros...</Text>
         </View>
       )}
 
@@ -115,8 +115,12 @@ export default function GoogleBooksSearch({ onSelect }) {
 
       {results && results.length === 0 && !loading && (
         <View style={styles.stateBox}>
-          <Text style={styles.stateText}>Nenhuma obra com texto completo para essa busca. Só livros de domínio público podem ser adicionados por aqui. Tente o nome do autor ou o título no idioma original.</Text>
+          <Text style={styles.stateText}>Nenhum livro encontrado. Tente o nome do autor ou o título no idioma original.</Text>
         </View>
+      )}
+
+      {results && results.length > 0 && !results[0].gutenbergId && !loading && (
+        <Text style={styles.hint}>Não encontrei o texto completo. Ao escolher, o livro entra na estante só com os dados e a sinopse.</Text>
       )}
 
       {results && !loading && results.map((book) => (
