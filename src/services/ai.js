@@ -94,14 +94,6 @@ export const ai = {
     return validateProfile(parseJson(raw));
   },
 
-  async adviseConversion(system, payload) {
-    const raw = await generate([`${system}
-
-DADOS:
-${JSON.stringify(payload)}`], { json: true, timeoutMs: 25000 });
-    return parseJson(raw);
-  },
-
   async pickCover(images) {
     const parts = [
       `Você verá ${images.length} imagens numeradas de 0 a ${images.length - 1}, extraídas das primeiras páginas de um arquivo de livro. ` +
