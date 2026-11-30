@@ -35,6 +35,7 @@ Livros importados são considerados de terceiros: toda edição fica registrada 
 3. **Marca-texto** (pincel): selecione um trecho e escolha grifo em 5 cores, negrito, itálico ou sublinhado.
 4. **Marcar página** (fita): dê um título e escolha a cor do pin. Os marcadores ficam na aba *Marcadores* do sumário.
 5. **Tamanho do texto** ajusta a fonte; o leitor tem o próprio botão **Claro/Escuro**, independente do tema do app.
+6. **Dar nota:** ao concluir a avaliação de um livro importado, o leitor fecha e o app mostra o livro no Baú. Em livros que você escreve, isso só acontece se ele já estiver marcado como lido.
 
 ## 5. Câmera e transcrição por IA
 

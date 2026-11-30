@@ -143,6 +143,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
   const lastTick = useRef(0);
   const opened = useRef(false);
   const wasFinished = useRef(false);
+  const justRated = useRef(false);
   const scrollRef = useRef(null);
 
   const [loadState, setLoadState] = useState(bookId ? 'loading' : 'missing');
@@ -563,6 +564,27 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
       flushTime();
     };
   }, [flushTime]);
+
+  const handleRated = (next) => {
+    justRated.current = true;
+    setPersonal(next);
+  };
+
+  const closeRating = async () => {
+    setShowRating(false);
+    if (!justRated.current) return;
+    justRated.current = false;
+    if (book.isOwn !== false && !wasFinished.current) return;
+    try {
+      const p = await storage.getPersonal();
+      if (!p.ratings[bookWorkId(book)]?.stars) return;
+      await storage.moveToChest(bookId);
+      toast.show('Nota salva. O livro está no Baú.');
+      navigation.popTo('MainTabs', { screen: 'Bau' });
+    } catch {
+      toast.show('Não foi possível guardar o livro no Baú.', 'error');
+    }
+  };
 
   const handleRegisterPage = async (target) => {
     try {
@@ -1409,8 +1431,8 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
         visible={showRating}
         book={book}
         totalPages={totalPages}
-        onClose={() => setShowRating(false)}
-        onChanged={setPersonal}
+        onClose={closeRating}
+        onChanged={handleRated}
       />
       {focusMode && (
         <Touchable
