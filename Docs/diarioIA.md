@@ -318,3 +318,5 @@ As correções das telas, as novas funcionalidades do leitor, a importação rea
 **Ainda precisa de revisão humana:** conferir no celular o botão de exportar (compartilhamento do PDF) e comparar alguns perfis da IA com o que se sabe dos livros.
 
 **Correção no dia da apresentação:** no iPhone, com `npx expo start --tunnel`, a página de login recusava o retorno porque o túnel do Expo passou a usar `*.on.expo.app`, e a regra só aceitava `*.exp.direct`. A primeira correção, só do domínio, não bastou: o app também passa a usar o esquema `exps://` quando o túnel é HTTPS. A regra foi ampliada para esse esquema e para os endereços de túnel (`c-...on.expo.app`) e publicada no Firebase Hosting. Limite conhecido: a regra aceita qualquer túnel do Expo, não só o do projeto.
+
+**IA fora do ar no dia da apresentação:** explicar trecho e mapa de personagens falhavam. Reproduzindo as chamadas, o `gemini-3.5-flash` respondia 500 (alta demanda) e 429 (cota gratuita esgotada, também gasta pelos testes). Entrou uma troca automática para os modelos lite, que responderam no mesmo momento. Consequência: a resposta pode vir de um modelo mais simples.

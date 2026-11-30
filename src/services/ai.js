@@ -5,21 +5,22 @@ import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import { app } from './firebase';
 import { createAssistant, parseJson } from './readingAssistant';
 import { profilePrompt, validateProfile } from './stats/bookProfile';
+import { modelChain, withFallback } from './aiFallback';
 
-const MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.5-flash';
+const MODELS = modelChain(process.env.EXPO_PUBLIC_GEMINI_MODEL);
 const TIMEOUT_MS = 40000;
 
 const models = {};
 
-function getModel(json) {
+function getModel(name, json) {
   if (!app) {
     throw new Error('O recurso de IA precisa do Firebase configurado. Veja o README.');
   }
-  const key = json ? 'json' : 'text';
+  const key = `${name}:${json ? 'json' : 'text'}`;
   if (!models[key]) {
     models[key] = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
-      model: MODEL,
-      ...(json ? { generationConfig: { responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } } : {}),
+      model: name,
+      ...(json ? { generationConfig: { responseMimeType: 'application/json', ...(name.includes('lite') ? {} : { thinkingConfig: { thinkingBudget: 0 } }) } } : {}),
     });
   }
   return models[key];
@@ -36,7 +37,10 @@ function friendly(error) {
   if (/failed to fetch|network request failed|offline|unavailable/i.test(text) && !/\[\d{3}/.test(text)) {
     return 'Sem conexão com a internet. Verifique a rede e tente novamente.';
   }
-  if (/429|quota|rate/i.test(text)) {
+  if (/\[(500|503)|high demand|overloaded/i.test(text)) {
+    return 'A IA está com muita procura agora. Tente novamente em alguns instantes.';
+  }
+  if (/429|quota|rate limit/i.test(text)) {
     return 'O limite de uso da IA foi atingido. Tente novamente em alguns minutos.';
   }
   if (/403|permission|disabled|not enabled|API has not/i.test(text)) {
@@ -47,12 +51,14 @@ function friendly(error) {
 
 async function generate(parts, { json = false, timeoutMs = TIMEOUT_MS } = {}) {
   try {
-    const result = await Promise.race([
-      getModel(json).generateContent(parts),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'timeout' })), timeoutMs)
-      ),
-    ]);
+    const result = await withFallback(MODELS, (name) =>
+      Promise.race([
+        getModel(name, json).generateContent(parts),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'timeout' })), timeoutMs)
+        ),
+      ])
+    );
     const text = result.response.text().trim();
     if (!text) throw new Error('A IA não retornou texto.');
     return text;

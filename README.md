@@ -115,7 +115,7 @@ O login, a sincronização e a IA usam o Firebase. Cada pessoa usa o próprio pr
 | `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
 | `EXPO_PUBLIC_FIREBASE_APP_ID` | `appId` |
 
-7. Opcional: `EXPO_PUBLIC_GEMINI_MODEL` troca o modelo de IA (padrão `gemini-3.5-flash`).
+7. Opcional: `EXPO_PUBLIC_GEMINI_MODEL` troca o modelo de IA preferido (padrão `gemini-3.5-flash`). Se ele estiver sem cota, sobrecarregado ou demorar, o app tenta sozinho `gemini-3.5-flash-lite` e `gemini-3.1-flash-lite` (`services/aiFallback.js`).
 8. Opcional: `EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY` aumenta a cota da busca do Google Books. Sem ela, a busca usa a cota compartilhada e, se ela estourar, cai automaticamente para a Open Library.
 8. Reinicie o Metro com cache limpo: `npx expo start -c`.
 
