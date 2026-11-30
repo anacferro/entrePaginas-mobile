@@ -205,3 +205,25 @@ test('visao por ano agrupa paginas, dias e livros e monta uma grade por ano', ()
   assert.equal(year.monthMarks.length, 12);
   assert.ok(year.columns.flat().every((c) => !c.skip || c.level === 0));
 });
+
+test('avaliacoes contam da estante e do bau, e livro avaliado no bau sem terminar e abandonado', () => {
+  const shelf = { ...book('s', 'Na Estante', 'Um'), status: 'estante' };
+  const left = { ...book('d', 'Largado', 'Dois'), status: 'bau' };
+  const done = { ...book('f', 'Terminado', 'Tres'), status: 'bau' };
+  const kept = { ...book('g', 'Guardado', 'Quatro'), status: 'bau' };
+  const mine = [shelf, left, done, kept];
+  const log = { books: { s: { credited: 5 }, d: { credited: 3 }, f: { credited: 10, finishedAt: NOW.toISOString() }, g: { credited: 2 } }, days: {} };
+  const ratings = {
+    [bookWorkId(shelf)]: { stars: 5, aspects: {} },
+    [bookWorkId(left)]: { stars: 1, aspects: {} },
+    [bookWorkId(done)]: { stars: 3, aspects: {} },
+    'obra-apagada': { stars: 1, aspects: {} },
+  };
+  const ind = indicators({ books: mine, positions: {}, log, personal: { ratings }, now: NOW });
+  assert.equal(ind.ratingCount, 3);
+  assert.equal(ind.avgRating, 3);
+  assert.equal(ind.finished, 1);
+  assert.equal(ind.abandoned, 1);
+  assert.equal(ind.inProgress, 1);
+  assert.equal(ind.added, 4);
+});

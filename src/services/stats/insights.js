@@ -23,11 +23,23 @@ export function isValidDay(text) {
   return dayKey(parseDay(text)) === text;
 }
 
-export function statusFor(book, positions, entry) {
+const starsFor = (personal, book) => personal?.ratings?.[bookWorkId(book)]?.stars || 0;
+
+export function statusFor(book, positions, entry, personal) {
   if (entry?.finishedAt) return 'lido';
   if (entry?.abandonedAt) return 'abandonado';
-  if (entry || (positions?.[book.id] || 1) > 1) return 'lendo';
+  const stored = book.status === 'bau';
+  if (stored && starsFor(personal, book)) return 'abandonado';
+  if (entry || (positions?.[book.id] || 1) > 1) return stored ? 'guardado' : 'lendo';
   return 'planejado';
+}
+
+function libraryRatings(books, personal) {
+  const found = new Map();
+  books.forEach((book) => {
+    if (starsFor(personal, book)) found.set(bookWorkId(book), personal.ratings[bookWorkId(book)]);
+  });
+  return [...found.values()];
 }
 
 function dayPages(log, ids) {
@@ -223,7 +235,7 @@ function bump(map, key, label) {
 const SOURCE_TYPE = { gutenberg: 'Project Gutenberg', openlibrary: 'Open Library', internetarchive: 'Internet Archive', wikisource: 'Wikisource', google: 'Google Books' };
 
 export function distributions({ books, positions, log, personal, scope = 'lidos' }) {
-  const chosen = books.filter((b) => scope === 'todos' || statusFor(b, positions, log.books?.[b.id]) === 'lido');
+  const chosen = books.filter((b) => scope === 'todos' || statusFor(b, positions, log.books?.[b.id], personal) === 'lido');
   const genre = new Map();
   const author = new Map();
   const language = new Map();
@@ -270,14 +282,14 @@ export function distributions({ books, positions, log, personal, scope = 'lidos'
 
 export function indicators({ books, positions, log, personal, now }) {
   const ids = new Set(books.map((b) => b.id));
-  const counts = { lido: 0, lendo: 0, abandonado: 0, planejado: 0 };
+  const counts = { lido: 0, lendo: 0, abandonado: 0, guardado: 0, planejado: 0 };
   const finishedPages = [];
   let pagesRead = 0;
   let seconds = 0;
   let unknownPages = 0;
   books.forEach((book) => {
     const entry = log.books?.[book.id];
-    const status = statusFor(book, positions, entry);
+    const status = statusFor(book, positions, entry, personal);
     counts[status] += 1;
     pagesRead += entry?.credited || 0;
     seconds += entry?.seconds || 0;
@@ -286,7 +298,7 @@ export function indicators({ books, positions, log, personal, now }) {
       else unknownPages += 1;
     }
   });
-  const ratings = Object.values(personal?.ratings || {});
+  const ratings = libraryRatings(books, personal);
   const goal = log.goal && log.goal.year === now.getFullYear() ? log.goal : null;
   const finishedThisYear = books.filter((b) => {
     const at = log.books?.[b.id]?.finishedAt;
@@ -351,7 +363,7 @@ export function narrative({ books, positions, log, personal, now }) {
     if (dist.missing.genre) caveats.push(`${plural(dist.missing.genre, 'livro lido não tem', 'livros lidos não têm')} gênero identificado e ficou fora da contagem por gênero.`);
   }
 
-  const rated = Object.values(personal?.ratings || {});
+  const rated = libraryRatings(books, personal);
   if (rated.length >= 3) {
     const high = rated.filter((r) => r.stars >= 4);
     const tally = new Map();
@@ -366,7 +378,7 @@ export function narrative({ books, positions, log, personal, now }) {
     caveats.push('Com menos de 3 avaliações ainda não dá para ligar notas a características dos livros.');
   }
 
-  const read = new Set(books.filter((b) => statusFor(b, positions, log.books?.[b.id]) !== 'planejado').flatMap((b) => genresForBook(b, personal?.ratings?.[bookWorkId(b)])));
+  const read = new Set(books.filter((b) => statusFor(b, positions, log.books?.[b.id], personal) !== 'planejado').flatMap((b) => genresForBook(b, personal?.ratings?.[bookWorkId(b)])));
   const unexplored = GENRES.filter((g) => !read.has(g.key)).slice(0, 4).map((g) => g.label);
   if (read.size && unexplored.length) lines.push(`Gêneros que você ainda não leu: ${unexplored.join(', ')}.`);
 
