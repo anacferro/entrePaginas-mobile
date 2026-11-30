@@ -122,7 +122,7 @@ Entregar um aplicativo mobile funcional em Expo, testado em celular real, que cu
 | RF-LEI-07 | O sistema deve permitir marcar páginas com título e cor do pin. | I |
 | RF-LEI-09 | O sistema deve permitir marcar um trecho selecionado com pino (nome e cor), listar grifos e pinos no sumário e permitir removê-los. | I |
 | RF-LEI-08 | O sistema deve permitir comentários presos à página, em especial nas obras de terceiros. | D |
-| RF-LEI-09 | Histórico de alterações em livros de terceiros. Retirado do app por decisão da autora. | D |
+| RF-LEI-10 | Histórico de alterações em livros de terceiros. Retirado do app por decisão da autora. | D |
 
 ### 7.6 Importação e catálogo (IMP)
 

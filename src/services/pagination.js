@@ -64,9 +64,7 @@ export function paginate(chapters) {
     const content = chapter.content || '';
     const figures = (chapter.images || []).map((image) => ({ ...image, offset: Math.min(image.offset || 0, content.length) }));
 
-    // Skip chapters with no meaningful text content
     if (!content.trim() && !chapter.photo && figures.length === 0) {
-      // Still create one placeholder page so the chapter appears in the reader
       pages.push({
         chapterIndex,
         chapterId: chapter.id,
@@ -90,7 +88,6 @@ export function paginate(chapters) {
       while (start < content.length && /\s/.test(content[start])) start += 1;
       const end = cutPoint(content, start);
       const slice = content.slice(start, end);
-      // Only push pages that have actual content (or are the first page of a chapter with a photo)
       if (slice.trim() || (first && chapter.photo) || figures.some((img) => img.offset >= previousEnd && (img.offset < end || end >= content.length))) {
         pages.push({
           chapterIndex,
@@ -109,8 +106,6 @@ export function paginate(chapters) {
       start = end;
     } while (start < content.length);
 
-    // If we skipped all content (e.g. chapter is only whitespace but has no photo/images),
-    // add a placeholder so the chapter is still navigable
     if (first) {
       pages.push({
         chapterIndex,
@@ -127,7 +122,6 @@ export function paginate(chapters) {
     }
   });
 
-  // Always return at least one page
   if (pages.length === 0) {
     pages.push({
       chapterIndex: 0,

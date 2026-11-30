@@ -40,10 +40,8 @@ yarn-error.*
 /ios
 /android
 
-# firebase / local secrets
 .env
 
-# Local tooling
 .claude/
 .agents/
 .firebase/

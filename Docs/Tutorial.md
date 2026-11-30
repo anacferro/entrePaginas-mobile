@@ -24,9 +24,6 @@ Os livros ficam salvos no aparelho e são sincronizados com a nuvem em segundo p
 2. Toque em selecionar, escolha o arquivo e confira título e subtítulo.
 3. Salve. O texto vira capítulos, com as imagens do arquivo no lugar certo. PDFs só com imagem geram um aviso e um livro para transcrição.
 4. **PDF importado:** o livro abre mostrando o próprio PDF, idêntico ao arquivo (iPhone e web). O botão de documento no topo do leitor alterna para o texto adaptado, onde valem fonte, tema e a companheira de leitura. Para grifar no próprio PDF, ligue o pincel, escolha a cor e arraste o dedo sobre o texto; toque num grifo para apagar. O PDF original precisa de internet. Livros importados antes dessa versão precisam ser importados de novo.
-5. **Livro baixado do catálogo:** enquanto o texto completo não chega, a capa mostra "Baixando o texto...". O app tenta de novo sozinho e o livro não some.
-
-Livros importados são considerados de terceiros.
 
 ## 4. Ler, escrever e anotar
 
