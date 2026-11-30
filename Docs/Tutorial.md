@@ -15,7 +15,7 @@ Os livros ficam salvos no aparelho e são sincronizados com a nuvem em segundo p
 
 1. Toque em **Novo Livro** (o **+** central da barra inferior).
 2. Escolha as cores da capa, do título e da folha. A capa muda ao vivo.
-3. Opcional: em **Buscar no Google Books**, digite um título, autor ou uma letra e toque em um resultado para preencher título, autor, categoria e páginas. A busca também consulta o Project Gutenberg (domínio público): esses livros trazem o texto completo, baixado em segundo plano com a formatação original (negrito e itálico). Em **Catálogo A-Z** você navega por letra e idioma, 30 livros por vez, com rolagem infinita.
+3. Opcional: em **Buscar no Google Books**, digite um título, autor ou uma letra e toque em um resultado para preencher título, autor, categoria e páginas. A busca também consulta o Project Gutenberg (domínio público): esses livros trazem o texto completo, baixado em segundo plano com a formatação original (negrito e itálico). Em **Ver catálogo de A a Z** você navega por letra e idioma, 30 livros por vez, com rolagem infinita.
 4. Preencha o título e, se quiser, escreva o primeiro capítulo. Toque em **Salvar Livro na Estante**.
 
 ## 3. Importar um arquivo

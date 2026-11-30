@@ -53,18 +53,9 @@ export default function GoogleBooksSearch({ onSelect }) {
 
   return (
     <View style={styles.formCard}>
-      <View style={styles.cardHeaderWithMeta}>
-        <View style={styles.cardHeader}>
-          <Ionicons name="search-outline" size={18} color={colors.primary} />
-          <Text style={styles.cardHeaderTitle}>Buscar no Google Books</Text>
-        </View>
-        <Touchable
-          onPress={() => setCatalog({ letter: null })}
-          hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}
-          accessibilityLabel="Abrir catálogo de A a Z"
-        >
-          <Text style={styles.catalogLink}>Catálogo A-Z</Text>
-        </Touchable>
+      <View style={[styles.cardHeader, styles.cardHeaderSpacing]}>
+        <Ionicons name="search-outline" size={18} color={colors.primary} />
+        <Text style={styles.cardHeaderTitle}>Buscar no Google Books</Text>
       </View>
 
       <View style={styles.searchRow}>
@@ -88,6 +79,18 @@ export default function GoogleBooksSearch({ onSelect }) {
           <Ionicons name="search" size={18} color={colors.onPrimary} />
         </Touchable>
       </View>
+
+      <Touchable
+        style={styles.catalogButton}
+        onPress={() => setCatalog({ letter: null })}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Abrir catálogo de A a Z"
+      >
+        <Ionicons name="library-outline" size={20} color={colors.primary} />
+        <Text style={styles.catalogButtonText}>Ver catálogo de A a Z</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+      </Touchable>
 
       {query.trim().length > 0 && !searchable && !loading && (
         <Text style={styles.hint}>Digite uma letra para ver as obras que começam com ela, ou uma palavra com 3 letras, como parte do título ou o nome do autor.</Text>
@@ -140,15 +143,12 @@ const createStyles = (colors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderLight,
   },
-  cardHeaderWithMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  cardHeaderSpacing: {
+    marginBottom: 12,
   },
   cardHeaderTitle: {
     fontSize: 15,
@@ -157,8 +157,22 @@ const createStyles = (colors) => StyleSheet.create({
     fontFamily: fonts.heading,
     marginLeft: 8,
   },
-  catalogLink: {
-    fontSize: 12,
+  catalogButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 48,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+  catalogButtonText: {
+    flex: 1,
+    fontSize: 14,
     fontWeight: '700',
     color: colors.primary,
   },
