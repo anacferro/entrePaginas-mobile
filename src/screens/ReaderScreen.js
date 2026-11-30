@@ -514,7 +514,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
       await storage.moveToChest(bookId);
       const p = await storage.getPersonal();
       setPersonal(p);
-      if (book && !p.ratings[bookWorkId(book)]) setShowRating(true);
+      if (book && book.isOwn === false && !p.ratings[bookWorkId(book)]) setShowRating(true);
     } catch {
       toast.show('Não foi possível guardar o livro no Baú.', 'error');
     }
@@ -525,7 +525,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
     const from = lastPage.current;
     lastPage.current = currentPageNumber;
     flushTime();
-    storage.recordReadingStep(bookId, from, currentPageNumber, totalPages)
+    storage.recordReadingStep(bookId, from, currentPageNumber, totalPages, book?.isOwn === false)
       .then((log) => {
         setReadingLog(log);
         if (!wasFinished.current && log.books[bookId]?.finishedAt) {
@@ -535,7 +535,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
         }
       })
       .catch(() => {});
-  }, [loadState, bookId, currentPageNumber, totalPages, flushTime, toast, concludeBook]);
+  }, [loadState, bookId, book?.isOwn, currentPageNumber, totalPages, flushTime, toast, concludeBook]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -552,7 +552,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
     try {
       setCurrentPageIndex(target - 1);
       lastPage.current = target;
-      const log = await storage.registerReadingPage(bookId, target, totalPages);
+      const log = await storage.registerReadingPage(bookId, target, totalPages, book?.isOwn === false);
       setReadingLog(log);
       setShowProgress(false);
       if (!wasFinished.current && log.books[bookId]?.finishedAt) {

@@ -635,12 +635,12 @@ export const storage = {
     return changeReading(log => readingLog.openBook(log, { bookId, position, total, now: new Date() }));
   },
 
-  async recordReadingStep(bookId, from, to, total) {
-    return changeReading(log => readingLog.recordPageChange(log, { bookId, from, to, total, now: new Date() }));
+  async recordReadingStep(bookId, from, to, total, autoFinish = true) {
+    return changeReading(log => readingLog.recordPageChange(log, { bookId, from, to, total, now: new Date(), autoFinish }));
   },
 
-  async registerReadingPage(bookId, page, total) {
-    return changeReading(log => readingLog.registerPage(log, { bookId, page, total, now: new Date() }));
+  async registerReadingPage(bookId, page, total, autoFinish = true) {
+    return changeReading(log => readingLog.registerPage(log, { bookId, page, total, now: new Date(), autoFinish }));
   },
 
   async setReadingFinished(bookId, finished, total) {

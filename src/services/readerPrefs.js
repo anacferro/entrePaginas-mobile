@@ -42,7 +42,7 @@ export const DEFAULT_READER_PREFS = {
   width: 'media',
   align: 'justify',
   indent: true,
-  turn: 'slide',
+  turn: 'curl',
   margin: 22,
   dim: 0,
   keepAwake: false,

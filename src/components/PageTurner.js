@@ -1,11 +1,12 @@
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { View, Animated, PanResponder, StyleSheet, Easing, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
 const DISTANCE_TO_COMMIT = 0.3;
 const VELOCITY_TO_COMMIT = 0.45;
 const SWIPE_FALLBACK = 50;
-const MAX_ANGLE = 90;
+const STEPS = [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1];
+const FOLLOW_ANGLES = STEPS.map((p) => (Math.acos(1 - p) * 180) / Math.PI);
 const RESISTANCE = 0.22;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -19,7 +20,7 @@ const PageTurner = forwardRef(function PageTurner(
   const [progress] = useState(() => new Animated.Value(0));
   const [nudge] = useState(() => new Animated.Value(0));
   const live = useRef({});
-  const current = useRef({ direction: null, busy: false, value: 0, autoCommit: false });
+  const current = useRef({ direction: null, busy: false, value: 0, autoCommit: false, tapped: false, landing: false });
 
   useEffect(() => {
     live.current = { mode, enabled, index, count, width, onCommit };
@@ -43,6 +44,21 @@ const PageTurner = forwardRef(function PageTurner(
     return true;
   }, [progress, targetOf]);
 
+  const settle = useCallback(() => {
+    const state = current.current;
+    progress.setValue(0);
+    nudge.setValue(0);
+    state.direction = null;
+    state.busy = false;
+    state.landing = false;
+    state.tapped = false;
+    setDirection(null);
+  }, [progress, nudge]);
+
+  useLayoutEffect(() => {
+    if (current.current.landing) settle();
+  }, [index, settle]);
+
   const finish = useCallback((commit) => {
     const state = current.current;
     const dir = state.direction;
@@ -50,22 +66,23 @@ const PageTurner = forwardRef(function PageTurner(
     const target = targetOf(dir);
     const slide = live.current.mode === 'slide';
     const remaining = commit ? 1 - state.value : state.value;
-    const duration = Math.round(clamp(remaining * (slide ? 340 : 520), 140, slide ? 340 : 520));
+    const full = slide ? 360 : 650;
+    const duration = Math.round(clamp(remaining * full, 180, full));
     state.busy = true;
     Animated.timing(progress, {
       toValue: commit ? 1 : 0,
       duration,
-      easing: Easing.out(Easing.cubic),
+      easing: state.tapped ? Easing.inOut(Easing.sin) : Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start(() => {
-      if (commit) live.current.onCommit(target);
-      progress.setValue(0);
-      nudge.setValue(0);
-      state.direction = null;
-      state.busy = false;
-      setDirection(null);
+      if (!commit) {
+        settle();
+        return;
+      }
+      state.landing = true;
+      live.current.onCommit(target);
     });
-  }, [progress, targetOf, nudge]);
+  }, [progress, targetOf, settle]);
 
   useEffect(() => {
     if (direction && current.current.autoCommit) {
@@ -85,6 +102,7 @@ const PageTurner = forwardRef(function PageTurner(
         return;
       }
       state.autoCommit = true;
+      state.tapped = true;
       begin(dir);
     },
   }), [begin, targetOf]);
@@ -157,24 +175,24 @@ const PageTurner = forwardRef(function PageTurner(
   }
 
   if (turning && mode === 'curl') {
-    const angle = (from, to) => ({
+    const angle = (degrees) => ({
       transform: [
-        { perspective: 1600 },
+        { perspective: 1800 },
         { translateX: -width / 2 },
-        { rotateY: progress.interpolate({ inputRange: [0, 1], outputRange: [`${from}deg`, `${to}deg`] }) },
+        { rotateY: progress.interpolate({ inputRange: STEPS, outputRange: degrees.map((d) => `${-d}deg`) }) },
         { translateX: width / 2 },
       ],
     });
     if (next) {
-      mainTransform = angle(0, -MAX_ANGLE).transform;
-      mainShade = progress.interpolate({ inputRange: [0, 1], outputRange: [0, 0.5] });
-      neighborShade = progress.interpolate({ inputRange: [0, 1], outputRange: [0.4, 0] });
+      mainTransform = angle(FOLLOW_ANGLES).transform;
+      mainShade = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.18, 0.34] });
+      neighborShade = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.28, 0.14, 0] });
       neighborStyle = {};
     } else {
-      neighborStyle = angle(-MAX_ANGLE, 0);
+      neighborStyle = angle([...FOLLOW_ANGLES].reverse());
       neighborOnTop = true;
-      neighborShade = progress.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] });
-      mainShade = progress.interpolate({ inputRange: [0, 1], outputRange: [0.4, 0] });
+      neighborShade = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.34, 0.18, 0] });
+      mainShade = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.14, 0.28] });
     }
   }
 

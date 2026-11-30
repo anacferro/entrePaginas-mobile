@@ -43,7 +43,7 @@ export function openBook(log, { bookId, position, total, now }) {
   return log;
 }
 
-function credit(log, bookId, upTo, floor, total, now) {
+function credit(log, bookId, upTo, floor, total, now, autoFinish = true) {
   const entry = entryOf(log, bookId, now);
   const gained = Math.max(0, upTo - Math.max(floor, entry.credited));
   entry.credited = Math.max(entry.credited, Math.min(upTo, total));
@@ -52,24 +52,24 @@ function credit(log, bookId, upTo, floor, total, now) {
     dayEntry(log, bookId, now).pages += gained;
     entry.abandonedAt = null;
   }
-  if (upTo >= total && total > 1 && !entry.finishedAt) entry.finishedAt = now.toISOString();
+  if (autoFinish && upTo >= total && total > 1 && !entry.finishedAt) entry.finishedAt = now.toISOString();
   return gained;
 }
 
-export function recordPageChange(log, { bookId, from, to, total, now }) {
+export function recordPageChange(log, { bookId, from, to, total, now, autoFinish = true }) {
   const entry = entryOf(log, bookId, now);
   const step = to - from;
   if (step >= 1 && step <= MAX_STEP) {
-    credit(log, bookId, to, from, total, now);
+    credit(log, bookId, to, from, total, now, autoFinish);
   } else {
     entry.lastReadAt = now.toISOString();
   }
   return log;
 }
 
-export function registerPage(log, { bookId, page, total, now }) {
+export function registerPage(log, { bookId, page, total, now, autoFinish = true }) {
   const target = Math.max(1, Math.min(page, total));
-  credit(log, bookId, target, 0, total, now);
+  credit(log, bookId, target, 0, total, now, autoFinish);
   return log;
 }
 
