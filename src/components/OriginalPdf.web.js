@@ -42,7 +42,7 @@ export default function OriginalPdf({ path, background, textColor, onPage, jump,
       if (message?.type === 'pdfpage') {
         event.source.postMessage({ type: 'brush', color: now.brush }, '*');
         event.source.postMessage({ type: 'marks', marks: now.marks }, '*');
-        now.onPage?.(message.page, message.total, message.found);
+        now.onPage?.(message.page, message.total, message.found, message.text);
       }
     };
     window.addEventListener('message', listen);

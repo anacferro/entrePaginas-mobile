@@ -71,7 +71,7 @@ export default function OriginalPdf({ path, background, textColor, onPage, jump,
         if (message.type === 'pdfpage') {
           run('setBrush', latest.current.brush);
           run('setMarks', latest.current.marks);
-          onPage?.(message.page, message.total, message.found);
+          onPage?.(message.page, message.total, message.found, message.text);
         }
       }}
       style={{ flex: 1, backgroundColor: background }}

@@ -1,8 +1,8 @@
 const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-export function pdfViewerHtml({ url = null, data = null, page = null, ratio = 0, marks = [], brush = null }) {
-  const source = JSON.stringify({ url, data, page, ratio, marks, brush }).replace(/</g, '\\u003c');
+export function pdfViewerHtml({ url = null, data = null, page = null, ratio = 0, anchor = '', marks = [], brush = null }) {
+  const source = JSON.stringify({ url, data, page, ratio, anchor, marks, brush }).replace(/</g, '\\u003c');
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;height:100%;background:#d9d9d9}#root{position:relative;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}#root.brush{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pg{position:relative;background:#fff;margin:0 0 6px;display:block;width:100%}canvas{display:block;width:100%;height:100%}.hl{position:absolute;pointer-events:none;mix-blend-mode:multiply;border-radius:2px}#msg{font:14px system-ui;padding:24px;text-align:center;color:#444}</style>
 <script src="${LIB}"></script><script src="${WORKER}"></script></head><body><div id="root"><div id="msg">Abrindo o PDF...</div></div>
@@ -14,13 +14,15 @@ function fail(text){root.innerHTML='<div id="msg">'+text+'</div>';}
 if(!window.pdfjsLib){fail('Não foi possível carregar o leitor de PDF. Verifique a conexão.');return;}
 var holders=[],doc=null,last=0,skip=false,texts=null,marks=source.marks||[],brush=null,drag=null,lineCache={};
 function post(m){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify(m));}else{parent.postMessage(m,'*');}}
-function send(p,found){post({type:'pdfpage',page:p,total:holders.length,found:!!found});}
+function pageText(p){return doc.getPage(p).then(function(page){return page.getTextContent();}).then(function(c){return c.items.map(function(x){return x.str+(x.hasEOL?' ':'');}).join('');});}
+function send(p,found){var done=function(text){if(p===last)post({type:'pdfpage',page:p,total:holders.length,found:!!found,text:text});};pageText(p).then(done,function(){done('');});}
+function findStart(estimate){var a=plain(source.anchor||''),probes=[a.slice(0,40),a.slice(60,100),a.slice(120,160)].filter(function(s){return s.length>=30;});if(source.page||!probes.length)return Promise.resolve(estimate);var order=[estimate];for(var d=1;d<=15;d++){order.push(estimate+d,estimate-d);}order=order.filter(function(p){return p>=1&&p<=holders.length;});function step(k){if(k>=order.length)return estimate;return pageText(order[k]).then(function(t){var text=plain(t);return probes.some(function(s){return text.indexOf(s)>=0;})?order[k]:step(k+1);});}return Promise.resolve(step(0)).catch(function(){return estimate;});}
 function current(){if(root.scrollTop+root.clientHeight>=root.scrollHeight-2)return holders.length;var top=root.scrollTop+root.clientHeight*0.35,lo=0,hi=holders.length-1;while(lo<hi){var mid=Math.ceil((lo+hi)/2);if(holders[mid].offsetTop<=top)lo=mid;else hi=mid-1;}return lo+1;}
 function place(p){var before=root.scrollTop;root.scrollTop=holders[p-1].offsetTop;skip=root.scrollTop!==before;last=p;}
 function plain(t){return String(t).normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');}
 function readTexts(){if(!texts)texts=Promise.all(holders.map(function(h,i){return doc.getPage(i+1).then(function(page){return page.getTextContent();}).then(function(c){return plain(c.items.map(function(x){return x.str;}).join(''));});}));return texts;}
 function nearest(j){var want=plain(j.title),others=(j.titles||[]).map(plain).filter(function(t){return t.length>3;});readTexts().then(function(all){var best=0;all.forEach(function(t,i){if(t.indexOf(want)<0)return;if(others.length>3&&others.filter(function(o){return t.indexOf(o)>=0;}).length>=3)return;if(!best||Math.abs(i+1-j.page)<Math.abs(best-j.page))best=i+1;});var p=best||j.page;if(holders[p-1]){place(p);send(p,true);}});}
-window.jumpTo=function(j){if(!holders[j.page-1])return;place(j.page);if(j.title&&plain(j.title).length>3)nearest(j);};
+window.jumpTo=function(j){if(!holders[j.page-1])return;place(j.page);if(j.title&&plain(j.title).length>3)nearest(j);else send(j.page);};
 function box(h,r,color){var d=document.createElement('div');d.className='hl';d.style.left=(r.x*100)+'%';d.style.top=(r.y*100)+'%';d.style.width=(r.w*100)+'%';d.style.height=(r.h*100)+'%';d.style.background=color;h.appendChild(d);}
 function paint(i,preview){var h=holders[i];if(!h)return;Array.prototype.slice.call(h.querySelectorAll('.hl')).forEach(function(n){h.removeChild(n);});marks.forEach(function(m){if(m.page===i+1)m.rects.forEach(function(r){box(h,r,m.color);});});if(preview)preview.forEach(function(r){box(h,r,brush);});}
 window.setMarks=function(list){marks=list||[];holders.forEach(function(h,i){paint(i);});};
@@ -51,7 +53,7 @@ var io=new IntersectionObserver(function(entries){entries.forEach(function(en){i
 for(var i=0;i<doc.numPages;i++){var d=document.createElement('div');d.className='pg';d.style.height=(root.clientWidth*shape)+'px';d.__i=i;root.appendChild(d);holders.push(d);io.observe(d);paint(i);}
 var start=source.page||Math.round(source.ratio*(holders.length-1))+1;
 start=Math.max(1,Math.min(holders.length,start));
-place(start);send(start);
+place(start);findStart(start).then(function(p){place(p);send(p);});
 }).catch(function(){fail('Não foi possível abrir o PDF.');});
 })();
 </script></body></html>`;

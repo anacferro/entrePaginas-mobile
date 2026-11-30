@@ -27,6 +27,7 @@ import CommentsModal from '../components/CommentsModal';
 import { paginate, splitPage } from '../services/pagination';
 import PageFigure from '../components/PageFigure';
 import OriginalPdf from '../components/OriginalPdf';
+import { textIndexFor } from '../services/pdfPosition';
 import { originalFiles } from '../services/originalFiles';
 import { bookFonts } from '../services/bookFonts';
 import { fontFamilyFor, isDarkColor } from '../theme/bookOptions';
@@ -282,10 +283,21 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
     setPdfSync({ pdf: target, text });
     setCurrentPageIndex(text);
   };
-  const handlePdfScroll = (n, count, found) => {
+  const handlePdfScroll = (n, count, found, text) => {
     if (count && count !== pdfTotal) setPdfTotal(count);
-    if (found) setPdfSync({ pdf: n, text: pageIndex });
-    else followPdf(n, count || pdfCount);
+    if (found) {
+      setPdfSync({ pdf: n, text: pageIndex });
+      return;
+    }
+    const total = count || pdfCount;
+    const estimate = total <= 1 ? 0 : Math.round(((n - 1) / (total - 1)) * (totalPages - 1));
+    const match = textIndexFor(pages, text, estimate);
+    if (match === null) {
+      followPdf(n, total);
+      return;
+    }
+    setPdfSync({ pdf: n, text: match });
+    setCurrentPageIndex(match);
   };
   const goPdfPage = (n) => {
     const target = Math.max(1, Math.min(pdfCount, n));
@@ -987,7 +999,7 @@ function ReaderContent({ route, navigation, isDark, prefs, updatePrefs, resetPre
 
       {showOriginal && (
         <View style={styles.readerScroll}>
-          <OriginalPdf path={book.originalPdf} background={readerBg} textColor={readerTextColor} onPage={handlePdfScroll} jump={pdfJump} start={{ page: pdfExact, ratio: pdfRatio }} marks={pdfMarks} brush={annotating ? pdfColor : null} onMark={addPdfMark} onUnmark={removePdfMark} />
+          <OriginalPdf path={book.originalPdf} background={readerBg} textColor={readerTextColor} onPage={handlePdfScroll} jump={pdfJump} start={{ page: pdfExact, ratio: pdfRatio, anchor: page.content.slice(0, 400) }} marks={pdfMarks} brush={annotating ? pdfColor : null} onMark={addPdfMark} onUnmark={removePdfMark} />
           {annotating && (
             <View style={[styles.pdfBrushBar, { backgroundColor: colors.surface }]}>
               <Text style={[styles.annotateHint, { color: colors.textSecondary }]}>Arraste o dedo sobre o texto. Toque num grifo para apagar.</Text>
